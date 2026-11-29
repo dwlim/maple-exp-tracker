@@ -940,3 +940,168 @@ body:not(.stream-card) .quickslot-card canvas {
     gap: 15px;
   }
 }
+
+/* Keep the decision-making stats above the fold; put deep history and setup on demand. */
+body:not(.stream-card) .app {
+  width: min(100%, 1440px);
+  padding: 16px 24px 40px;
+}
+
+body:not(.stream-card) .top {
+  margin-bottom: 14px;
+  padding-bottom: 10px;
+}
+
+body:not(.stream-card) h1 {
+  margin-bottom: 4px;
+  font-size: clamp(26px, 2.5vw, 34px);
+}
+
+body:not(.stream-card) .intro {
+  margin-bottom: 10px;
+  font-size: 11px;
+}
+
+body:not(.stream-card) .feedback-contact {
+  margin: 0 0 12px;
+  font-size: 10px;
+}
+
+body:not(.stream-card) .grid {
+  align-items: start;
+  gap: 10px;
+}
+
+body:not(.stream-card) .right-col,
+body:not(.stream-card) .overview-panel,
+body:not(.stream-card) .level-card {
+  height: auto;
+}
+
+body:not(.stream-card) .overview-panel .stats {
+  flex: 0 1 auto;
+  align-content: start;
+  margin-bottom: 10px;
+}
+
+body:not(.stream-card) .panel {
+  padding: 16px;
+}
+
+body:not(.stream-card) .panel-head {
+  margin-bottom: 12px;
+}
+
+body:not(.stream-card) .stat {
+  min-height: 82px;
+  padding: 11px;
+}
+
+body:not(.stream-card) .resource-panel,
+body:not(.stream-card) .history-panel,
+body:not(.stream-card) .items-panel,
+body:not(.stream-card) .safety {
+  margin-top: 10px;
+}
+
+body:not(.stream-card) .resource-grid {
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, .9fr);
+  gap: 10px;
+}
+
+body:not(.stream-card) .resource-grid > .chart-wrap {
+  padding: 12px;
+}
+
+body:not(.stream-card) .meso-metrics-grid {
+  gap: 6px;
+}
+
+body:not(.stream-card) .meso-wrap .stat,
+body:not(.stream-card) .potion-use-grid .stat {
+  min-height: 70px !important;
+  padding: 9px;
+}
+
+body:not(.stream-card) .potion-use-grid {
+  gap: 6px;
+}
+
+body:not(.stream-card) .potion-use-wrap .v {
+  margin: 5px 0 2px;
+  font-size: 18px;
+}
+
+body:not(.stream-card) .compact-disclosure > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 0;
+  cursor: pointer;
+  list-style: none;
+}
+
+body:not(.stream-card) .compact-disclosure > summary::-webkit-details-marker {
+  display: none;
+}
+
+body:not(.stream-card) .compact-disclosure > summary:focus-visible {
+  outline: 2px solid var(--lime);
+  outline-offset: 3px;
+}
+
+body:not(.stream-card) .compact-disclosure > summary::after {
+  content: "+";
+  flex: none;
+  color: var(--lime);
+  font: 18px/1 'DM Mono', monospace;
+}
+
+body:not(.stream-card) .compact-disclosure[open] > summary {
+  margin-bottom: 14px;
+  padding-bottom: 11px;
+  border-bottom: 1px solid var(--line);
+}
+
+body:not(.stream-card) .compact-disclosure[open] > summary::after {
+  content: "−";
+}
+
+body:not(.stream-card) .items-panel > summary .label,
+body:not(.stream-card) .safety > summary {
+  color: #c5c4cf;
+  font: 500 10px 'DM Mono', monospace;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+}
+
+body:not(.stream-card) .safety > summary {
+  cursor: pointer;
+  list-style: none;
+}
+
+body:not(.stream-card) .safety > summary::-webkit-details-marker {
+  display: none;
+}
+
+body:not(.stream-card) .items-panel > summary .tag,
+body:not(.stream-card) .history-panel > summary .tag {
+  margin-left: auto;
+}
+
+@media (max-width: 900px) {
+  body:not(.stream-card) .resource-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 700px) {
+  body:not(.stream-card) .app {
+    padding: 14px 12px 32px;
+  }
+
+  body:not(.stream-card) .resource-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

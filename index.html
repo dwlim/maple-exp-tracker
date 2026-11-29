@@ -9024,14 +9024,14 @@ return {detect,crop,anchors,percentageRegion};
     </div>
   </div>
 </section>
-<section class="panel history-panel" aria-label="Session history and chart">
-  <div class="panel-head"><span class="label">Session activity</span><span class="tag">MAP VISITS · EXP HISTORY</span></div>
+<details class="panel history-panel compact-disclosure" aria-label="Session history and chart">
+  <summary class="panel-head disclosure-head"><span class="label">Session history</span><span class="tag">MAP VISITS · EXP HISTORY</span></summary>
   <div class="history-grid">
   <div class="chart-wrap map-history"><div class="chart-title"><span>Map visits this session</span><span class="subtle">Hourly rates are map-specific; meso rates exclude map transitions. Potion costs use the current map’s trailing 5 minutes.</span></div><div id="mapSessions"><p class="subtle">Map-specific readings will appear after the tracker recognizes your map.</p></div></div>
     <div class="chart-wrap experience-history"><div class="chart-title"><span>Experience over time</span><span id="sampleCount">0 samples</span></div><svg class="chart" id="chart" viewBox="0 0 700 170" preserveAspectRatio="none" aria-label="EXP gain over time"><defs><linearGradient id="fill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c7f36b" stop-opacity=".2"/><stop offset="1" stop-color="#c7f36b" stop-opacity="0"/></linearGradient></defs><g id="chartContent"></g></svg></div>
     <div class="chart-wrap pickup-history"><div class="chart-title"><span>Pickup tracking · paused</span><span class="tag"><b id="dropNoticeCount">0</b> saved</span></div><div id="dropNotices" aria-live="polite"><p class="subtle">Pickup tracking is temporarily paused.</p></div><p class="hint pickup-note">Pickup notification scanning is paused. Previously detected notices remain saved.</p></div>
   </div>
-</section>
+</details>
 <section class="panel capture-debug">
   <div class="chart-title"><span>Latest game capture</span><span id="frameStatus">WAITING FOR SHARING</span></div>
   <div class="calibration-tools"><button id="pickLevel">Select level</button><button id="pickExp">Select EXP readout</button><button id="pickMeso">Select meso amount</button><button id="clearMeso">Clear meso region</button><button id="clearRegions">Reset auto regions</button><span id="regionStatus" class="region-status">Searching for the level tiles and EXP readout once a capture arrives.</span></div>
@@ -9042,17 +9042,17 @@ return {detect,crop,anchors,percentageRegion};
   <div class="crop-preview-grid" id="cropPreviewGrid"><div><label>LEVEL OCR INPUT</label><img id="levelCropPreview" alt="Exact level crop used by OCR"><small id="levelCropPreviewStatus">Waiting for a crop</small></div><div><label>EXP OCR INPUT</label><img id="expCropPreview" alt="Exact EXP crop used by OCR"><small id="expCropPreviewStatus">Waiting for a crop</small></div><div><label>MESO AMOUNT INPUT</label><img id="mesoCropPreview" alt="Exact meso crop used by OCR"><small id="mesoCropPreviewStatus">Waiting for a crop</small></div><div><label>MAP NAME OCR INPUT</label><img id="mapCropPreview" alt="Exact map-name OCR input"><small id="mapCropPreviewStatus">Waiting for a crop</small></div></div>
   <div class="frame-stage" id="frameStage"><img id="latestFrame" alt="Latest shared game window"><canvas id="frameCanvas"></canvas></div>
   <div id="frameEmpty" class="subtle frame-empty">Share MapleStory to see a frame here.</div>
-</section><section class="panel items-panel" id="quickslotItems" aria-labelledby="itemsTitle">
-<div class="panel-head"><h2 id="itemsTitle">Quickslot potions</h2><span class="tag" id="quickslotLayoutState">WAITING FOR SHARING</span></div>
+</section><details class="panel items-panel compact-disclosure" id="quickslotItems" aria-labelledby="itemsTitle">
+<summary class="panel-head disclosure-head"><span class="label" id="itemsTitle">Potion tracking</span><span class="tag" id="quickslotLayoutState">WAITING FOR SHARING</span></summary>
 <p>The tracker finds your 8- or 12-slot panel automatically. Choose a potion type for each slot you want to track; leave skills and empty slots as Not tracked.</p>
 <div class="items-controls"><label><input type="checkbox" id="trackItems" disabled> Track potion counts</label><button class="btn" id="rescanItems">Rescan quickslots</button><button class="btn" id="resetItems">Reset potion usage</button></div>
 <p id="itemTrackingState" role="status" aria-live="polite">Keep the quickslots and bottom HUD visible.</p>
 <div class="quickslot-grid-wrap"><div class="quickslot-grid" id="quickslotGrid" aria-label="Detected quickslot assignments"></div></div>
 <p id="itemsEmpty">Share your game window to see its quickslots here.</p>
 <details class="item-help"><summary>How potion usage is tracked</summary><p>Counts update every 10 seconds. Usage measures observed decreases; refills preserve totals. Moving or replacing stacks can look like use, so reset usage after inventory changes. Rates start after 30 seconds and exclude pauses and long gaps. Unreadable quantities keep the last count; missing digits are never treated as zero. Assignments and totals are saved separately for 8- and 12-slot layouts. New session resets usage for both layouts.</p><p>Stream-card costs are estimates: observed items/hour × mesos/item. Defaults use <a href="https://meowdb.com/msclassic/npc-shops" target="_blank" rel="noopener noreferrer">MeowDB NPC buy prices</a>, checked October 25, 2026. Edit each tracked slot’s price for your shop or Free Market purchase; enter 0 for free items. Unknown prices stay blank. HP + MP items appear separately to avoid counting their cost twice.</p></details>
-</section>
-<section class="panel safety" aria-labelledby="safetyTitle">
-<h2 id="safetyTitle">Is this safe?</h2>
+</details>
+<details class="panel safety compact-disclosure" aria-labelledby="safetyTitle">
+<summary id="safetyTitle" class="disclosure-head">Privacy and safety</summary>
 <p class="safety-intro">The tracker runs locally in your browser, with no application backend. Your shared frames and EXP readings are processed on your device and are not uploaded. The OCR fallback may download model files from this site; recognition stays on your device.</p>
 <div class="safety-grid">
 <div><h3>You control screen sharing</h3><p>Maple Track uses your browser's built-in screen-sharing picker. You choose what to share each time. Choose only the MapleStory window to keep other windows out of the capture. Stop sharing with the app or browser controls, or close this tab.</p></div>
@@ -9062,7 +9062,7 @@ return {detect,crop,anchors,percentageRegion};
 <div><h3>Open source and easy to inspect</h3><p>The source code is public so you can check how capture and recognition work. There are no analytics or advertising scripts. This is a community project, unaffiliated with Nexon.</p></div>
 </div>
 <p class="safety-note">The page is served by GitHub Pages and loads fonts from Google Fonts, so ordinary website requests still occur. <a href="https://github.com/dwlim/maple-exp-tracker" target="_blank" rel="noopener noreferrer">View the source on GitHub</a></p>
-</section>
+</details>
 </main>
 <script>
 MapleApp.mount({document,window,navigator,storage:localStorage,location,
