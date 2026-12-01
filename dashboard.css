@@ -1768,3 +1768,130 @@ body:not(.stream-card) select:focus-visible {
     margin-right: -11px;
   }
 }
+
+/* Final overrides: identical disclosure headers and aligned economy cards. */
+body:not(.stream-card) .meso-wrap .chart-title #mesoHint {
+  flex: 0 1 auto;
+  order: 0;
+  margin-left: auto;
+  color: #fff2dc !important;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.35;
+  text-align: right;
+}
+
+body:not(.stream-card) .items-panel > summary .label,
+body:not(.stream-card) .safety > summary {
+  min-height: 38px;
+  color: #fffef2;
+  font: 700 11px/1.35 Manrope, system-ui, sans-serif;
+  letter-spacing: .35px;
+  text-shadow: 1px 1px #386d91;
+}
+
+body:not(.stream-card) .compact-disclosure > summary {
+  min-height: 38px;
+  margin: -18px -18px 0;
+  padding: 8px 14px;
+  border-bottom: 1px solid #244e68;
+  background: linear-gradient(180deg, #4e85a5 0%, #3b7395 54%, #315f7d 100%);
+  box-shadow: inset 0 1px #85aec4, inset 0 -2px #294f69;
+  color: #fffef2;
+}
+
+body:not(.stream-card) .compact-disclosure > summary::after {
+  color: #eef4d2;
+}
+
+body:not(.stream-card) .compact-disclosure[open] > summary {
+  margin-bottom: 14px;
+  padding-bottom: 8px;
+  border-bottom-color: #244e68;
+}
+
+body:not(.stream-card) .meso-metrics-grid .stat,
+body:not(.stream-card) .potion-use-grid .stat {
+  display: flex;
+  height: 124px;
+  min-height: 124px !important;
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+body:not(.stream-card) .potion-use-grid .hint {
+  margin-top: auto;
+}
+
+@media (max-width: 700px) {
+  body:not(.stream-card) .meso-wrap .chart-title #mesoHint {
+    flex-basis: 100%;
+    order: 3;
+    margin-left: 0;
+    text-align: left;
+  }
+
+  body:not(.stream-card) .compact-disclosure > summary {
+    margin: -15px -11px 0;
+  }
+}
+
+body:not(.stream-card) .panel-head,
+body:not(.stream-card) .chart-title {
+  min-height: 38px;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.35;
+}
+
+body:not(.stream-card) .panel-head .label,
+body:not(.stream-card) .chart-title > span:first-child {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: .35px;
+}
+
+body:not(.stream-card) .panel {
+  border-radius: 7px;
+}
+
+body:not(.stream-card) .chart-wrap,
+body:not(.stream-card) .stat,
+body:not(.stream-card) .quickslot-card,
+body:not(.stream-card) .crop-preview-grid > div {
+  border-radius: 6px;
+  border-color: #c7bb8b;
+}
+
+body:not(.stream-card) .meso-metrics-grid .stat,
+body:not(.stream-card) .potion-use-grid .stat {
+  display: flex;
+  height: 124px;
+  min-height: 124px !important;
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+body:not(.stream-card) .meso-metrics-grid .k {
+  color: #354b53;
+}
+
+body:not(.stream-card) .meso-metrics-grid .v {
+  color: #203944;
+}
+
+body:not(.stream-card) .meso-metrics-grid .v.lime {
+  color: #426d2c;
+}
+
+body:not(.stream-card) .meso-metrics-grid .hint,
+body:not(.stream-card) .potion-use-grid .hint {
+  margin-top: auto;
+  color: #465b62;
+}
+
+@media (min-width: 1100px) {
+  body:not(.stream-card) .resource-grid {
+    grid-template-columns: minmax(0, 3fr) minmax(0, 4fr);
+  }
+}
