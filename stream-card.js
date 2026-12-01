@@ -197,9 +197,9 @@
         <div id="cardMapName" class="stream-map-name"></div>
         <div class="stream-metric-heading"><span>CURRENT MAP RATES</span><span>TRAILING 5 MIN</span></div>
         <div class="stream-metrics-line">
-          <div><span>HP COST / HR</span><strong id="cardHpPotionCost" title="Estimated HP potion cost per hour on this map over the trailing five minutes. Combined HP/MP potion cost is split evenly between HP and MP.">—</strong></div>
-          <div><span>MP COST / HR</span><strong id="cardMpPotionCost" title="Estimated MP potion cost per hour on this map over the trailing five minutes. Combined HP/MP potion cost is split evenly between HP and MP.">—</strong></div>
-          <div><span>MESO CHANGE / HR</span><strong id="cardMesoRate" title="Meso balance change per hour on this map over the trailing five minutes">—</strong></div>
+          <div><span>HP COST / HR</span><strong id="cardHpPotionCost" title="Map HP potion cost per hour, based on the last 5 minutes. Combined HP/MP cost is split evenly.">—</strong></div>
+          <div><span>MP COST / HR</span><strong id="cardMpPotionCost" title="Map MP potion cost per hour, based on the last 5 minutes. Combined HP/MP cost is split evenly.">—</strong></div>
+          <div><span>MESO CHANGE / HR</span><strong id="cardMesoRate" title="Map mesos per hour, extrapolated from the last 5 minutes.">—</strong></div>
         </div>
         <div class="stream-chart">
           <div class="stream-chart-label"><span>EXP GAIN / 30 SEC</span><span id="cardGraphPeak">—</span></div>

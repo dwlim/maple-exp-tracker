@@ -3954,9 +3954,9 @@ return {detect,crop,anchors,percentageRegion};
         <div id="cardMapName" class="stream-map-name"></div>
         <div class="stream-metric-heading"><span>CURRENT MAP RATES</span><span>TRAILING 5 MIN</span></div>
         <div class="stream-metrics-line">
-          <div><span>HP COST / HR</span><strong id="cardHpPotionCost" title="Estimated HP potion cost per hour on this map over the trailing five minutes. Combined HP/MP potion cost is split evenly between HP and MP.">—</strong></div>
-          <div><span>MP COST / HR</span><strong id="cardMpPotionCost" title="Estimated MP potion cost per hour on this map over the trailing five minutes. Combined HP/MP potion cost is split evenly between HP and MP.">—</strong></div>
-          <div><span>MESO CHANGE / HR</span><strong id="cardMesoRate" title="Meso balance change per hour on this map over the trailing five minutes">—</strong></div>
+          <div><span>HP COST / HR</span><strong id="cardHpPotionCost" title="Map HP potion cost per hour, based on the last 5 minutes. Combined HP/MP cost is split evenly.">—</strong></div>
+          <div><span>MP COST / HR</span><strong id="cardMpPotionCost" title="Map MP potion cost per hour, based on the last 5 minutes. Combined HP/MP cost is split evenly.">—</strong></div>
+          <div><span>MESO CHANGE / HR</span><strong id="cardMesoRate" title="Map mesos per hour, extrapolated from the last 5 minutes.">—</strong></div>
         </div>
         <div class="stream-chart">
           <div class="stream-chart-label"><span>EXP GAIN / 30 SEC</span><span id="cardGraphPeak">—</span></div>
@@ -5014,7 +5014,7 @@ return {detect,crop,anchors,percentageRegion};
       q("#rateHint").textContent =
         ss.length < 2
           ? "Waiting for more samples"
-          : "Based on trailing 5 minutes";
+          : "Recent EXP samples";
       if (ss.some((s) => s.estimated)) {
         if (rate) {
           q("#rate").textContent = "~" + fmt(rate);
@@ -5210,7 +5210,7 @@ return {detect,crop,anchors,percentageRegion};
       if (!rows.length) {
         const empty = document.createElement("p");
         empty.className = "subtle";
-        empty.textContent = "Map-specific readings will appear after the tracker recognizes your map.";
+        empty.textContent = "Map stats appear after a map is recognized.";
         root.appendChild(empty);
         return;
       }
@@ -5269,7 +5269,7 @@ return {detect,crop,anchors,percentageRegion};
       if (!notices.length) {
         const empty = document.createElement("p");
         empty.className = "subtle";
-        empty.textContent = "Pickup tracking is temporarily paused.";
+        empty.textContent = "Saved notices remain available.";
         root.appendChild(empty);
         return;
       }
@@ -5309,7 +5309,7 @@ return {detect,crop,anchors,percentageRegion};
       else
         text = ss.some((s) => s.estimated)
           ? "Estimated from rounded HUD percentages"
-          : "Based on trailing 5 minutes";
+          : "Recent EXP samples";
       q("#rateHint").textContent = text;
     }
     function draw(ss) {
@@ -8955,13 +8955,13 @@ return {detect,crop,anchors,percentageRegion};
 <style>body.meso-selecting .capture-debug{display:block!important}.feedback-contact{margin:-20px 0 30px;color:var(--muted);font-size:12px}.feedback-contact a{font-weight:700}</style></head>
 <body><main class="app">
 <header class="top"><div class="brand"><div class="mark">✦</div><div><strong>maple track</strong><span>classic exp companion</span></div></div><div class="topright"><span class="subtle">MAP VISIT · <span id="sessionTime">00:00:00</span></span><span class="live-pill"><i></i><span id="liveState">READY</span></span></div></header>
-<h1>Session <em>overview</em></h1><p class="intro">Map performance, resources, and progression · updates every 10 seconds</p><p class="feedback-contact">Feedback or bugs? <a href="https://discord.com/users/106630573862158336" target="_blank" rel="noopener noreferrer">Contact @dlimms on Discord</a></p>
+<h1>Session <em>overview</em></h1><p class="intro">Live map rates, session totals, and character progress</p>
 <div class="grid">
 <section class="panel overview-panel">
   <div class="panel-head"><span class="label">Current map visit</span><span class="tag" id="windowLabel">TRAILING 5 MIN</span></div>
   <div class="stats">
     <div class="stat"><div class="k">EXP / hour</div><div class="v lime" id="rate">—</div><div class="hint" id="rateHint">Waiting for samples</div></div>
-    <div class="stat"><div class="k">EXP gained</div><div class="v" id="gained">0</div><div class="hint">this session</div></div>
+    <div class="stat"><div class="k">EXP gained</div><div class="v" id="gained">0</div><div class="hint">this map visit</div></div>
     <div class="stat"><div class="k">Recent pace</div><div class="v" id="pace">—</div><div class="hint">over last 5 minutes</div></div>
     <div class="stat"><div class="k">Time to next level</div><div class="v lime" id="nextLevelEta">—</div><div class="hint" id="nextLevelEtaHint">Need more data</div></div>
   </div>
@@ -8981,7 +8981,7 @@ return {detect,crop,anchors,percentageRegion};
 <details class="floating-controls">
   <summary class="floating-controls-trigger"><span class="control-symbol" aria-hidden="true">☷</span><span>Tracking controls</span><span class="control-hint">Share · pause · settings</span></summary>
   <section class="panel setup" aria-label="Tracking controls">
-    <div class="panel-head"><span class="label">Tracking controls</span><span class="tag">10 SEC INTERVAL</span></div>
+    <div class="panel-head"><span class="label">Capture</span><span class="tag">10 SEC INTERVAL</span></div>
     <div class="setup-step"><div class="num">01</div><div class="step-body"><b>Share MapleStory</b><p>Choose the MapleStory window in the browser picker and keep this dashboard open while playing.</p></div></div>
     <div class="setup-step"><div class="num">02</div><div class="step-body"><b>Calibrate the readout</b><p>Select the Level number and EXP value with its percentage. The selection is saved relative to the frame size.</p></div></div>
     <p role="note" class="hud-tip"><b>Recommended:</b> Use Ideal HUD scaling in MapleStory for the most reliable recognition.</p>
@@ -8992,8 +8992,7 @@ return {detect,crop,anchors,percentageRegion};
       <button class="btn" id="newSessionBtn">New session</button>
       <button class="btn" id="streamCardBtn">Open stream card</button>
     </div>
-    <p class="subtle">For a live overlay, open the stream card and add its browser window as a Window Capture source in your streaming software. Keep both open in the same browser profile.</p>
-    <p class="subtle">Choose the MapleStory window. Screenshots are processed locally; no audio is captured.</p>
+    <p class="subtle">For an overlay, add the stream card window as a Window Capture source. Keep it open in the same browser profile.</p>
     <video id="sharePreview" muted playsinline class="hidden"></video>
     <p id="trackingStatus" class="tracking-summary" role="status" aria-live="polite">Share your game window to start tracking.</p>
     <div class="source"><span>Capture connection</span><b id="sourceState">CHECKING…</b></div>
@@ -9006,7 +9005,7 @@ return {detect,crop,anchors,percentageRegion};
   <div class="panel-head"><span class="label">Session totals</span><span class="tag">OVERALL · THIS SESSION</span></div>
   <div class="resource-grid">
     <div class="chart-wrap meso-wrap">
-      <div class="chart-title"><span>Mesos</span><button class="btn" id="setMesoRegion">Adjust manually</button><span id="mesoHint" role="status">The tracker automatically searches for the standard inventory balance. Keep the item window visible.</span></div>
+      <div class="chart-title"><span>Mesos</span><button class="btn" id="setMesoRegion">Adjust manually</button><span id="mesoHint" role="status">Keep inventory visible; alignment is automatic.</span></div>
       <div class="meso-metrics-grid">
         <div class="stat"><div class="k">Wallet mesos</div><div class="v" id="mesoAmount">—</div></div>
         <div class="stat"><div class="k">Current total</div><div class="v" id="sessionTotal">—</div><div class="hint" id="sessionTotalHint">Wallet + current potion inventory</div></div>
@@ -9027,9 +9026,9 @@ return {detect,crop,anchors,percentageRegion};
 <details class="panel history-panel compact-disclosure" aria-label="Session history and chart">
   <summary class="panel-head disclosure-head"><span class="label">Session history</span><span class="tag">MAP VISITS · EXP HISTORY</span></summary>
   <div class="history-grid">
-  <div class="chart-wrap map-history"><div class="chart-title"><span>Map visits this session</span><span class="subtle">Hourly rates are map-specific; meso rates exclude map transitions. Potion costs use the current map’s trailing 5 minutes.</span></div><div id="mapSessions"><p class="subtle">Map-specific readings will appear after the tracker recognizes your map.</p></div></div>
+  <div class="chart-wrap map-history"><div class="chart-title"><span>Map visits this session</span><span class="subtle">Rates are map-specific; meso rates exclude transitions.</span></div><div id="mapSessions"><p class="subtle">Map stats appear after a map is recognized.</p></div></div>
     <div class="chart-wrap experience-history"><div class="chart-title"><span>Experience over time</span><span id="sampleCount">0 samples</span></div><svg class="chart" id="chart" viewBox="0 0 700 170" preserveAspectRatio="none" aria-label="EXP gain over time"><defs><linearGradient id="fill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c7f36b" stop-opacity=".2"/><stop offset="1" stop-color="#c7f36b" stop-opacity="0"/></linearGradient></defs><g id="chartContent"></g></svg></div>
-    <div class="chart-wrap pickup-history"><div class="chart-title"><span>Pickup tracking · paused</span><span class="tag"><b id="dropNoticeCount">0</b> saved</span></div><div id="dropNotices" aria-live="polite"><p class="subtle">Pickup tracking is temporarily paused.</p></div><p class="hint pickup-note">Pickup notification scanning is paused. Previously detected notices remain saved.</p></div>
+    <div class="chart-wrap pickup-history"><div class="chart-title"><span>Pickup tracking · paused</span><span class="tag"><b id="dropNoticeCount">0</b> saved</span></div><div id="dropNotices" aria-live="polite"><p class="subtle">Saved notices remain available.</p></div></div>
   </div>
 </details>
 <section class="panel capture-debug">
@@ -9044,24 +9043,23 @@ return {detect,crop,anchors,percentageRegion};
   <div id="frameEmpty" class="subtle frame-empty">Share MapleStory to see a frame here.</div>
 </section><details class="panel items-panel compact-disclosure" id="quickslotItems" aria-labelledby="itemsTitle">
 <summary class="panel-head disclosure-head"><span class="label" id="itemsTitle">Potion tracking</span><span class="tag" id="quickslotLayoutState">WAITING FOR SHARING</span></summary>
-<p>The tracker finds your 8- or 12-slot panel automatically. Choose a potion type for each slot you want to track; leave skills and empty slots as Not tracked.</p>
+<p>Assign potion types in the detected 8- or 12-slot panel. Leave skills and empty slots untracked.</p>
 <div class="items-controls"><label><input type="checkbox" id="trackItems" disabled> Track potion counts</label><button class="btn" id="rescanItems">Rescan quickslots</button><button class="btn" id="resetItems">Reset potion usage</button></div>
 <p id="itemTrackingState" role="status" aria-live="polite">Keep the quickslots and bottom HUD visible.</p>
 <div class="quickslot-grid-wrap"><div class="quickslot-grid" id="quickslotGrid" aria-label="Detected quickslot assignments"></div></div>
 <p id="itemsEmpty">Share your game window to see its quickslots here.</p>
-<details class="item-help"><summary>How potion usage is tracked</summary><p>Counts update every 10 seconds. Usage measures observed decreases; refills preserve totals. Moving or replacing stacks can look like use, so reset usage after inventory changes. Rates start after 30 seconds and exclude pauses and long gaps. Unreadable quantities keep the last count; missing digits are never treated as zero. Assignments and totals are saved separately for 8- and 12-slot layouts. New session resets usage for both layouts.</p><p>Stream-card costs are estimates: observed items/hour × mesos/item. Defaults use <a href="https://meowdb.com/msclassic/npc-shops" target="_blank" rel="noopener noreferrer">MeowDB NPC buy prices</a>, checked October 25, 2026. Edit each tracked slot’s price for your shop or Free Market purchase; enter 0 for free items. Unknown prices stay blank. HP + MP items appear separately to avoid counting their cost twice.</p></details>
+<details class="item-help"><summary>How potion usage is tracked</summary><p>Counts update every 10 seconds. Decreases count as use; refills are tracked separately. Replacing or moving stacks can look like use, so reset after inventory changes. Rates need 30 seconds of valid readings and exclude pauses and long gaps. Unreadable counts keep the last value. The 8- and 12-slot layouts save separately; New session resets both.</p><p>Costs estimate items/hour × mesos/item. Defaults use <a href="https://meowdb.com/msclassic/npc-shops" target="_blank" rel="noopener noreferrer">NPC purchase prices</a>; edit a slot for your price or enter 0 for free items. Unknown prices stay blank. Combined HP/MP costs are split evenly.</p></details>
 </details>
 <details class="panel safety compact-disclosure" aria-labelledby="safetyTitle">
 <summary id="safetyTitle" class="disclosure-head">Privacy and safety</summary>
-<p class="safety-intro">The tracker runs locally in your browser, with no application backend. Your shared frames and EXP readings are processed on your device and are not uploaded. The OCR fallback may download model files from this site; recognition stays on your device.</p>
+<p class="safety-intro">Maple Track runs in your browser. Frames and readings stay on your device and are not uploaded or synced.</p>
 <div class="safety-grid">
-<div><h3>You control screen sharing</h3><p>Maple Track uses your browser's built-in screen-sharing picker. You choose what to share each time. Choose only the MapleStory window to keep other windows out of the capture. Stop sharing with the app or browser controls, or close this tab.</p></div>
-<div><h3>No access to game internals</h3><p>The tracker reads visible pixels, like looking at a screenshot. It does not read or modify game memory or files, inject code, or send keyboard or mouse input to the game.</p></div>
-<div><h3>No installation, login, or audio</h3><p>Browser mode needs no download, extension, administrator access, or MapleStory credentials. Audio capture is disabled. Text recognition is bundled with the page and runs on your device.</p></div>
-<div><h3>Your session stays in this browser</h3><p>Readings and calibration settings are saved in this browser's local storage. They are not synced to an account or server. You can remove them by clearing this site's browser data.</p></div>
-<div><h3>Open source and easy to inspect</h3><p>The source code is public so you can check how capture and recognition work. There are no analytics or advertising scripts. This is a community project, unaffiliated with Nexon.</p></div>
+<div><h3>Screen sharing</h3><p>You choose the window in the browser picker and can stop sharing at any time. Audio is not captured.</p></div>
+<div><h3>Visible pixels only</h3><p>The tracker does not access game files or memory, inject code, or send input.</p></div>
+<div><h3>Local storage</h3><p>Readings and calibration stay in this browser. Clear this site’s data to remove them.</p></div>
+<div><h3>Open source</h3><p>Inspect the code on <a href="https://github.com/dwlim/maple-exp-tracker" target="_blank" rel="noopener noreferrer">GitHub</a>. Maple Track is a community project, unaffiliated with Nexon.</p></div>
 </div>
-<p class="safety-note">The page is served by GitHub Pages and loads fonts from Google Fonts, so ordinary website requests still occur. <a href="https://github.com/dwlim/maple-exp-tracker" target="_blank" rel="noopener noreferrer">View the source on GitHub</a></p>
+<p class="safety-note">Hosted on GitHub Pages; OCR model files load from this site and fonts from Google. Feedback? <a href="https://discord.com/users/106630573862158336" target="_blank" rel="noopener noreferrer">Contact @dlimms on Discord</a>.</p>
 </details>
 </main>
 <script>

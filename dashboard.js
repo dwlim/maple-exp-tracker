@@ -115,7 +115,7 @@
       q("#rateHint").textContent =
         ss.length < 2
           ? "Waiting for more samples"
-          : "Based on trailing 5 minutes";
+          : "Recent EXP samples";
       if (ss.some((s) => s.estimated)) {
         if (rate) {
           q("#rate").textContent = "~" + fmt(rate);
@@ -311,7 +311,7 @@
       if (!rows.length) {
         const empty = document.createElement("p");
         empty.className = "subtle";
-        empty.textContent = "Map-specific readings will appear after the tracker recognizes your map.";
+        empty.textContent = "Map stats appear after a map is recognized.";
         root.appendChild(empty);
         return;
       }
@@ -370,7 +370,7 @@
       if (!notices.length) {
         const empty = document.createElement("p");
         empty.className = "subtle";
-        empty.textContent = "Pickup tracking is temporarily paused.";
+        empty.textContent = "Saved notices remain available.";
         root.appendChild(empty);
         return;
       }
@@ -410,7 +410,7 @@
       else
         text = ss.some((s) => s.estimated)
           ? "Estimated from rounded HUD percentages"
-          : "Based on trailing 5 minutes";
+          : "Recent EXP samples";
       q("#rateHint").textContent = text;
     }
     function draw(ss) {

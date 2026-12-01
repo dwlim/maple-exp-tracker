@@ -13,7 +13,7 @@ assert.doesNotMatch(html, /id="mesoRate"/);
 assert.doesNotMatch(html, /id="mesoNet"/);
 assert.doesNotMatch(html, /id="hpPotionCost"/);
 assert.match(html, /id="netProfit"/);
-assert.match(html, /Hourly rates are map-specific/);
+assert.match(html, /Rates are map-specific; meso rates exclude transitions/);
 const now = Date.now(),
   state = {
     running: true,
