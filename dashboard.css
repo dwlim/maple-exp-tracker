@@ -1790,9 +1790,20 @@ body:not(.stream-card) .safety > summary {
   text-shadow: 1px 1px #386d91;
 }
 
+body:not(.stream-card) .compact-disclosure {
+  padding-top: 0;
+}
+
+body:not(.stream-card) .compact-disclosure:not([open]) {
+  padding-bottom: 0;
+}
+
 body:not(.stream-card) .compact-disclosure > summary {
   min-height: 38px;
-  margin: -18px -18px 0;
+  position: relative;
+  left: -18px;
+  width: calc(100% + 36px);
+  margin: 0;
   padding: 8px 14px;
   border-bottom: 1px solid #244e68;
   background: linear-gradient(180deg, #4e85a5 0%, #3b7395 54%, #315f7d 100%);
@@ -1832,7 +1843,8 @@ body:not(.stream-card) .potion-use-grid .hint {
   }
 
   body:not(.stream-card) .compact-disclosure > summary {
-    margin: -15px -11px 0;
+    left: -11px;
+    width: calc(100% + 22px);
   }
 }
 
