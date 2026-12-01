@@ -1783,7 +1783,6 @@ body:not(.stream-card) .meso-wrap .chart-title #mesoHint {
 
 body:not(.stream-card) .items-panel > summary .label,
 body:not(.stream-card) .safety > summary {
-  min-height: 38px;
   color: #fffef2;
   font: 700 11px/1.35 Manrope, system-ui, sans-serif;
   letter-spacing: .35px;
@@ -1902,8 +1901,32 @@ body:not(.stream-card) .potion-use-grid .hint {
   color: #465b62;
 }
 
+body:not(.stream-card) .eta,
+body:not(.stream-card) .eta > div > span,
+body:not(.stream-card) .eta > span {
+  color: #52636b;
+}
+
 @media (min-width: 1100px) {
   body:not(.stream-card) .resource-grid {
     grid-template-columns: minmax(0, 3fr) minmax(0, 4fr);
+  }
+}
+
+@media (min-width: 901px) {
+  body:not(.stream-card) .grid {
+    align-items: stretch;
+  }
+
+  body:not(.stream-card) .overview-panel {
+    display: flex;
+    flex-direction: column;
+  }
+
+  body:not(.stream-card) .overview-panel .stats {
+    flex: 1 1 auto;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-content: stretch;
+    margin-bottom: 10px;
   }
 }
