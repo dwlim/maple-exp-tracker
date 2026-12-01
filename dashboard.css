@@ -1241,10 +1241,11 @@ body:not(.stream-card) .compact-disclosure[open] > summary::after {
 
 body:not(.stream-card) .items-panel > summary .label,
 body:not(.stream-card) .safety > summary {
-  color: #c5c4cf;
-  font: 500 11px 'DM Mono', monospace;
-  letter-spacing: .8px;
-  text-transform: uppercase;
+  color: #fffef2;
+  font: 700 11px Manrope, system-ui, sans-serif;
+  letter-spacing: .1px;
+  text-shadow: 1px 1px #386d91;
+  text-transform: none;
 }
 
 body:not(.stream-card) .safety > summary {
