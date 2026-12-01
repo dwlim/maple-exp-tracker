@@ -8834,6 +8834,44 @@ return {detect,crop,anchors,percentageRegion};
             "Allow popups for Maple Track, then click Open stream card again.",
           );
       });
+      on("#alwaysOnTopCardBtn", async () => {
+        const pip = window.documentPictureInPicture;
+        if (!pip?.requestWindow) {
+          view.notice(
+            "Always-on-top mode is not supported in this browser. Use Open stream card for a regular popup.",
+          );
+          return;
+        }
+        try {
+          const url = new URL(location.href);
+          url.search = "?stream=1";
+          const pipWindow = pip.window || (await pip.requestWindow({
+            width: 420,
+            height: 410,
+          }));
+          const doc = pipWindow.document;
+          doc.title = "Maple Track · Always on top";
+          doc.documentElement.style.cssText =
+            "width:100%;height:100%;margin:0;overflow:hidden;background:transparent";
+          doc.body.style.cssText =
+            "width:100%;height:100%;margin:0;overflow:hidden;background:transparent";
+          let frame = doc.querySelector("iframe[data-maple-track-stream]");
+          if (!frame) {
+            frame = doc.createElement("iframe");
+            frame.dataset.mapleTrackStream = "true";
+            frame.title = "Maple Track stream card";
+            frame.style.cssText =
+              "display:block;width:100%;height:100%;border:0";
+            doc.body.replaceChildren(frame);
+          }
+          frame.src = url.href;
+          pipWindow.focus();
+        } catch (error) {
+          view.notice(
+            "Could not open the always-on-top window. Use Open stream card for a regular popup.",
+          );
+        }
+      });
       view.bindCalibration();
       view.updateRegionStatus();
       view.update();
@@ -8990,6 +9028,7 @@ return {detect,crop,anchors,percentageRegion};
       <button class="btn hidden" id="stopSharingBtn">Stop sharing</button>
       <button class="btn hidden" id="pauseSessionBtn" aria-pressed="false">Pause session</button>
       <button class="btn" id="newSessionBtn">New session</button>
+      <button class="btn" id="alwaysOnTopCardBtn">Always-on-top card</button>
       <button class="btn" id="streamCardBtn">Open stream card</button>
     </div>
     <p class="subtle">For an overlay, add the stream card window as a Window Capture source. Keep it open in the same browser profile.</p>
