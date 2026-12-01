@@ -985,16 +985,44 @@ body:not(.stream-card) .overview-panel .stats {
 }
 
 body:not(.stream-card) .panel {
-  padding: 16px;
+  padding: 18px;
 }
 
 body:not(.stream-card) .panel-head {
-  margin-bottom: 12px;
+  margin-bottom: 14px;
+}
+
+body:not(.stream-card) .label {
+  font-size: 11px;
+  letter-spacing: .8px;
+}
+
+body:not(.stream-card) .tag {
+  padding: 5px 9px;
+  font-size: 10px;
+  letter-spacing: 0;
 }
 
 body:not(.stream-card) .stat {
-  min-height: 82px;
-  padding: 11px;
+  min-height: 88px;
+  padding: 12px;
+  border-radius: 10px;
+}
+
+body:not(.stream-card) .k,
+body:not(.stream-card) .level-name {
+  font-size: 10px;
+  letter-spacing: .4px;
+}
+
+body:not(.stream-card) .v {
+  margin: 7px 0 4px;
+  font-size: clamp(21px, 1.9vw, 26px);
+}
+
+body:not(.stream-card) .hint {
+  font-size: 11px;
+  line-height: 1.4;
 }
 
 body:not(.stream-card) .resource-panel,
@@ -1006,30 +1034,86 @@ body:not(.stream-card) .safety {
 
 body:not(.stream-card) .resource-grid {
   grid-template-columns: minmax(0, 1.1fr) minmax(0, .9fr);
-  gap: 10px;
+  gap: 12px;
 }
 
 body:not(.stream-card) .resource-grid > .chart-wrap {
-  padding: 12px;
+  padding: 14px;
+}
+
+body:not(.stream-card) .chart-title {
+  gap: 8px 12px;
+  margin-bottom: 12px;
+  font-size: 11px;
+  letter-spacing: .3px;
+}
+
+body:not(.stream-card) .chart-title .subtle {
+  font-size: 10px;
+  line-height: 1.45;
 }
 
 body:not(.stream-card) .meso-metrics-grid {
-  gap: 6px;
+  gap: 8px;
 }
 
 body:not(.stream-card) .meso-wrap .stat,
 body:not(.stream-card) .potion-use-grid .stat {
-  min-height: 70px !important;
-  padding: 9px;
+  min-height: 78px !important;
+  padding: 10px;
 }
 
 body:not(.stream-card) .potion-use-grid {
-  gap: 6px;
+  gap: 8px;
 }
 
 body:not(.stream-card) .potion-use-wrap .v {
-  margin: 5px 0 2px;
-  font-size: 18px;
+  margin: 6px 0 3px;
+  font-size: 20px;
+}
+
+body:not(.stream-card) .map-name-row {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+
+body:not(.stream-card) .map-name-row b {
+  display: block;
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+body:not(.stream-card) .quickslot-card select,
+body:not(.stream-card) .quickslot-price input {
+  min-height: 38px;
+  font-size: 11px;
+}
+
+body:not(.stream-card) .setup .btn,
+body:not(.stream-card) .items-panel .btn {
+  min-height: 40px;
+  font-size: 11px;
+}
+
+body:not(.stream-card) .progress-meta {
+  font-size: 10px;
+}
+
+body:not(.stream-card) .eta {
+  margin-top: 14px;
+  padding-top: 12px;
+}
+
+body:not(.stream-card) .eta b {
+  font-size: 24px;
+}
+
+body:not(.stream-card) #mesoHint {
+  font: 10px/1.45 Manrope, system-ui, sans-serif;
 }
 
 body:not(.stream-card) .compact-disclosure > summary {
@@ -1071,8 +1155,8 @@ body:not(.stream-card) .compact-disclosure[open] > summary::after {
 body:not(.stream-card) .items-panel > summary .label,
 body:not(.stream-card) .safety > summary {
   color: #c5c4cf;
-  font: 500 10px 'DM Mono', monospace;
-  letter-spacing: 1px;
+  font: 500 11px 'DM Mono', monospace;
+  letter-spacing: .8px;
   text-transform: uppercase;
 }
 
@@ -1099,6 +1183,10 @@ body:not(.stream-card) .history-panel > summary .tag {
 @media (max-width: 700px) {
   body:not(.stream-card) .app {
     padding: 14px 12px 32px;
+  }
+
+  body:not(.stream-card) .panel {
+    padding: 14px;
   }
 
   body:not(.stream-card) .resource-grid {
