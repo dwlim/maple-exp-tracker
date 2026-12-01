@@ -3,6 +3,23 @@ name: Deploy Maple Track
 on:
   push:
     branches: [main]
+    paths:
+      - '.github/workflows/pages.yml'
+      - '*.js'
+      - '*.cjs'
+      - '*.mjs'
+      - '*.css'
+      - '*.html'
+      - '*.json'
+      - '*.yml'
+      - '*.yaml'
+      - '*.traineddata'
+      - 'assets/**'
+      - 'third_party/**'
+      - 'tools/**'
+      - 'package.json'
+      - 'pnpm-lock.yaml'
+      - 'pnpm-workspace.yaml'
   workflow_dispatch:
 
 permissions:
@@ -12,7 +29,7 @@ permissions:
 
 concurrency:
   group: pages
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
   deploy:
