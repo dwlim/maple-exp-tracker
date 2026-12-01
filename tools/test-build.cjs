@@ -24,6 +24,11 @@ assert.match(
   /body\.stream-card \.stream-panel/,
   "Stream-card styles are isolated in their own stylesheet",
 );
+assert.match(
+  fs.readFileSync("stream-card.css", "utf8"),
+  /body\.stream-card \.stream-status\s*\{\s*position: absolute;\s*top: 4px;\s*right: 10px;/,
+  "Stream-card status is pinned to the upper-right corner",
+);
 assert.doesNotMatch(
   fs.readFileSync("dashboard.css", "utf8"),
   /\.stream-panel/,
