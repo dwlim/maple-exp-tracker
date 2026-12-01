@@ -1223,8 +1223,8 @@ body:not(.stream-card) .top {
   padding: 9px 14px;
   border: 2px solid #b2c579;
   border-radius: 4px;
-  background: repeating-linear-gradient(135deg, #74a846 0 8px, #7fb451 8px 16px);
-  box-shadow: inset 0 1px #d8ed9d, inset 0 -2px #466d36, 0 2px 0 #b8ae86;
+  background: repeating-linear-gradient(135deg, #426b32 0 8px, #385d2b 8px 16px);
+  box-shadow: inset 0 1px #90b66d, inset 0 -2px #2e5026, 0 2px 0 #b8ae86;
 }
 
 body:not(.stream-card) .brand {
@@ -1312,9 +1312,9 @@ body:not(.stream-card) .panel-head {
   min-height: 35px;
   margin: 0 -14px 12px;
   padding: 6px 11px;
-  border-bottom: 1px solid #386788;
-  background: linear-gradient(180deg, #8bc6e4 0%, #66a9d2 48%, #4d8db9 100%);
-  box-shadow: inset 0 1px #d8f0ff, inset 0 -2px #39759e;
+  border-bottom: 1px solid #244e68;
+  background: linear-gradient(180deg, #4e85a5 0%, #3b7395 54%, #315f7d 100%);
+  box-shadow: inset 0 1px #85aec4, inset 0 -2px #294f69;
 }
 
 body:not(.stream-card) .label {
@@ -1370,7 +1370,7 @@ body:not(.stream-card) .v {
 }
 
 body:not(.stream-card) .lime {
-  color: #5d8d35;
+  color: #4d762b;
 }
 
 body:not(.stream-card) .hint,
@@ -1432,7 +1432,7 @@ body:not(.stream-card) .eta {
 }
 
 body:not(.stream-card) .eta b {
-  color: #d27838;
+  color: #a85825;
 }
 
 body:not(.stream-card) .chart-wrap {
@@ -1448,12 +1448,12 @@ body:not(.stream-card) .chart-title {
   margin: -11px -11px 10px;
   padding: 6px 9px;
   border-bottom: 1px solid #b77939;
-  background: linear-gradient(180deg, #f2b768, #d78d43);
+  background: linear-gradient(180deg, #9d5e2e, #854a25);
   font: 700 11px Manrope, system-ui, sans-serif;
 }
 
 body:not(.stream-card) .chart-title .subtle {
-  color: #fff7de;
+  color: #fff2dc;
 }
 
 body:not(.stream-card) .chart-title .btn {
@@ -1552,6 +1552,124 @@ body:not(.stream-card) .compact-disclosure > summary::after {
 
 body:not(.stream-card) .compact-disclosure[open] > summary {
   border-color: #d2c9a5;
+}
+
+/* Replace dark-theme leftovers in setup, history and diagnostic surfaces. */
+body:not(.stream-card) .source {
+  border-color: #d2c9a5;
+  background: #f5f0d9;
+  color: #52636b;
+}
+
+body:not(.stream-card) .source b {
+  color: #263b4b;
+}
+
+body:not(.stream-card) .tracking-summary {
+  border-left-color: #4b86a5;
+  background: #e6f1f2;
+  color: #314f5c;
+}
+
+body:not(.stream-card) .log-item {
+  border-top-color: #d7d0b8;
+  color: #596a70;
+}
+
+body:not(.stream-card) .items-panel > p,
+body:not(.stream-card) .safety-intro,
+body:not(.stream-card) #itemTrackingState,
+body:not(.stream-card) #itemsEmpty,
+body:not(.stream-card) .quickslot-card-head,
+body:not(.stream-card) .quickslot-usage,
+body:not(.stream-card) .quickslot-status,
+body:not(.stream-card) .item-help,
+body:not(.stream-card) .safety-grid p,
+body:not(.stream-card) .safety-note,
+body:not(.stream-card) .region-status,
+body:not(.stream-card) .ocr-tools label,
+body:not(.stream-card) .ocr-output,
+body:not(.stream-card) .control-hint,
+body:not(.stream-card) #mesoHint {
+  color: #58696f;
+}
+
+body:not(.stream-card) .items-controls label {
+  color: #263b4b;
+}
+
+body:not(.stream-card) .items-panel button:disabled {
+  opacity: .68;
+}
+
+body:not(.stream-card) .item-help summary {
+  color: #355c70;
+}
+
+body:not(.stream-card) .safety-grid h3 {
+  color: #355c70;
+}
+
+body:not(.stream-card) .setup .hud-tip {
+  border-left-color: #6c9848;
+  background: #edf3d9;
+  color: #465b42;
+}
+
+body:not(.stream-card) .floating-controls[open] .floating-controls-trigger {
+  border-bottom: 1px solid #244e68;
+  background: linear-gradient(180deg, #4e85a5, #315f7d);
+  color: #fffef2;
+}
+
+body:not(.stream-card) .floating-controls[open] .control-hint {
+  color: #edf2df;
+}
+
+body:not(.stream-card) .floating-controls-trigger {
+  border-color: #879b69;
+  background: linear-gradient(180deg, #f5f8d6, #dfe9b2);
+  box-shadow: inset 0 1px #fff, 0 3px 10px #35432b30;
+  color: #344c33;
+}
+
+body:not(.stream-card) .floating-controls-trigger::after {
+  color: #4d762b;
+}
+
+body:not(.stream-card) .floating-controls-trigger:hover {
+  border-color: #607e43;
+  background: linear-gradient(180deg, #fbfce8, #e8f0c6);
+}
+
+body:not(.stream-card) .setup .hud-tip b {
+  color: #426b32;
+}
+
+body:not(.stream-card) .compact-disclosure > summary:hover,
+body:not(.stream-card) .item-help summary:hover {
+  color: #244e68;
+}
+
+body:not(.stream-card) .items-panel button:disabled,
+body:not(.stream-card) .btn:disabled {
+  color: #56666b;
+  opacity: .82;
+}
+
+body:not(.stream-card) .crop-preview-grid > div {
+  border-color: #d2c9a5;
+  background: #f7f1d8;
+}
+
+body:not(.stream-card) .crop-preview-grid label,
+body:not(.stream-card) .crop-preview-grid small {
+  color: #52636b;
+}
+
+body:not(.stream-card) .crop-preview-grid img {
+  border: 1px solid #c7bb8b;
+  border-radius: 3px;
 }
 
 body:not(.stream-card) button:focus-visible,
