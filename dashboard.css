@@ -1970,6 +1970,7 @@ body.stream-card .app {
   padding: 0;
   place-items: center;
   overflow: hidden;
+  background: #dce5ed;
 }
 
 body.stream-card .stream-card-viewport {
@@ -1978,6 +1979,7 @@ body.stream-card .stream-card-viewport {
   height: 100%;
   place-items: center;
   overflow: hidden;
+  background: #dce5ed;
 }
 
 body.stream-card .stream-card-stage {
