@@ -3946,7 +3946,7 @@ return {detect,crop,anchors,percentageRegion};
       <div class="stream-card-viewport">
       <div class="stream-card-stage">
       <section class="stream-panel" aria-label="Maple Track live stream card">
-        <header><span>MAPLE TRACK</span><span id="cardStatus">CONNECTING</span></header>
+        <header><span>MAPLE TRACK</span><span id="cardStatus" class="stream-status" data-state="offline">CONNECTING</span></header>
         <div class="stream-values">
           <div><span>LEVEL</span><strong id="cardLevel">—</strong></div>
           <div><span>EXP / HOUR</span><strong id="cardRate">—</strong></div>
@@ -3976,7 +3976,9 @@ return {detect,crop,anchors,percentageRegion};
       </section>
       </div>
       </div>`;
-    const stage = document.querySelector(".stream-card-stage"),
+    const stageWidth = 357,
+      stageHeight = 410,
+      stage = document.querySelector(".stream-card-stage"),
       hostWindow = window.parent && window.parent !== window ? window.parent : window,
       fitStage = () => {
         // A PiP iframe can have a layout viewport wider than its visible window.
@@ -3984,9 +3986,9 @@ return {detect,crop,anchors,percentageRegion};
         const hostDocument = hostWindow.document,
           width = hostDocument?.documentElement?.clientWidth || hostWindow.innerWidth || window.innerWidth,
           height = hostDocument?.documentElement?.clientHeight || hostWindow.innerHeight || window.innerHeight,
-          scale = Math.max(0.1, Math.min(width / 420, height / 410));
-        stage.style.left = `${Math.max(0, (width - 420 * scale) / 2)}px`;
-        stage.style.top = `${Math.max(0, (height - 410 * scale) / 2)}px`;
+          scale = Math.max(0.1, Math.min(width / stageWidth, height / stageHeight));
+        stage.style.left = `${Math.max(0, (width - stageWidth * scale) / 2)}px`;
+        stage.style.top = `${Math.max(0, (height - stageHeight * scale) / 2)}px`;
         stage.style.transform = `scale(${scale})`;
       };
     window.addEventListener("resize", fitStage);
@@ -4022,7 +4024,13 @@ return {detect,crop,anchors,percentageRegion};
       q("#cardFill").style.width = m.percent + "%";
       q("#cardEta").textContent =
         m.eta === "MAX LEVEL" ? m.eta : "Level up · " + m.eta;
-      q("#cardStatus").textContent = m.status;
+      const status = q("#cardStatus");
+      status.setAttribute("data-state", m.status === "TRACKING"
+        ? "online"
+        : m.status === "PAUSED"
+          ? "paused"
+          : "offline");
+      status.textContent = m.status;
       q("#cardMapName").textContent = state.mapName
         ? "MAP · " + state.mapName
         : "MAP · SEARCHING FOR MAP";
@@ -8854,7 +8862,7 @@ return {detect,crop,anchors,percentageRegion};
         const card = window.open(
           url.href,
           "maple-track-stream-card",
-          "popup=yes,width=420,height=410",
+          "popup=yes,width=360,height=410",
         );
         if (card) card.focus();
         else
@@ -8874,7 +8882,7 @@ return {detect,crop,anchors,percentageRegion};
         try {
           const pipWindow = pictureInPicture.window?.document
             ? pictureInPicture.window
-            : await pictureInPicture.requestWindow({ width: 420, height: 410 });
+            : await pictureInPicture.requestWindow({ width: 360, height: 410 });
           const cardUrl = new URL(location.href);
           cardUrl.search = "?stream=1";
 

@@ -202,7 +202,7 @@
         const card = window.open(
           url.href,
           "maple-track-stream-card",
-          "popup=yes,width=420,height=410",
+          "popup=yes,width=360,height=410",
         );
         if (card) card.focus();
         else
@@ -222,7 +222,7 @@
         try {
           const pipWindow = pictureInPicture.window?.document
             ? pictureInPicture.window
-            : await pictureInPicture.requestWindow({ width: 420, height: 410 });
+            : await pictureInPicture.requestWindow({ width: 360, height: 410 });
           const cardUrl = new URL(location.href);
           cardUrl.search = "?stream=1";
 
