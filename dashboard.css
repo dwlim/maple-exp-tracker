@@ -347,8 +347,28 @@ body:not(.stream-card) .eta > span {
 }
 
 body:not(.stream-card) .setup .capture-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: stretch;
   gap: 8px !important;
   margin-bottom: 12px !important;
+}
+
+body:not(.stream-card) .setup .capture-actions > .btn {
+  display: flex;
+  width: 100%;
+  min-width: 0;
+  min-height: 42px;
+  align-items: center;
+  justify-content: center;
+  padding: 8px;
+  text-align: center;
+  white-space: normal;
+  line-height: 1.25;
+}
+
+body:not(.stream-card) .setup #shareGameBtn.hidden ~ #streamCardBtn {
+  grid-column: 1 / -1;
 }
 
 body:not(.stream-card) .setup .btn,
