@@ -87,8 +87,9 @@ body.stream-card .stream-panel header > span:last-of-type {
 
 body.stream-card .stream-status {
   position: absolute;
-  top: 4px;
+  top: 50%;
   right: 10px;
+  transform: translateY(-50%);
   display: inline-flex;
   align-items: center;
   gap: 6px;

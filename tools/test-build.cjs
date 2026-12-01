@@ -26,8 +26,8 @@ assert.match(
 );
 assert.match(
   fs.readFileSync("stream-card.css", "utf8"),
-  /body\.stream-card \.stream-status\s*\{\s*position: absolute;\s*top: 4px;\s*right: 10px;/,
-  "Stream-card status is pinned to the upper-right corner",
+  /body\.stream-card \.stream-status\s*\{\s*position: absolute;\s*top: 50%;\s*right: 10px;\s*transform: translateY\(-50%\);/,
+  "Stream-card status is right-aligned and vertically centered",
 );
 assert.doesNotMatch(
   fs.readFileSync("dashboard.css", "utf8"),
