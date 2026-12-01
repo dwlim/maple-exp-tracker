@@ -1945,10 +1945,13 @@ body.stream-card .stream-card-viewport {
 }
 
 body.stream-card .stream-card-stage {
+  position: fixed;
+  top: 0;
+  left: 0;
   width: 420px;
   height: 410px;
   flex: none;
-  transform-origin: center;
+  transform-origin: top left;
   will-change: transform;
 }
 

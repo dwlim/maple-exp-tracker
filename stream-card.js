@@ -220,11 +220,20 @@
       </div>
       </div>`;
     const stage = document.querySelector(".stream-card-stage"),
+      hostWindow = window.parent && window.parent !== window ? window.parent : window,
       fitStage = () => {
-        const scale = Math.min(window.innerWidth / 420, window.innerHeight / 410);
-        stage.style.transform = `scale(${Math.max(0.1, scale)})`;
+        // A PiP iframe can have a layout viewport wider than its visible window.
+        // Fit against the containing PiP window and place the stage in that viewport.
+        const hostDocument = hostWindow.document,
+          width = hostDocument?.documentElement?.clientWidth || hostWindow.innerWidth || window.innerWidth,
+          height = hostDocument?.documentElement?.clientHeight || hostWindow.innerHeight || window.innerHeight,
+          scale = Math.max(0.1, Math.min(width / 420, height / 410));
+        stage.style.left = `${Math.max(0, (width - 420 * scale) / 2)}px`;
+        stage.style.top = `${Math.max(0, (height - 410 * scale) / 2)}px`;
+        stage.style.transform = `scale(${scale})`;
       };
     window.addEventListener("resize", fitStage);
+    if (hostWindow !== window) hostWindow.addEventListener("resize", fitStage);
     fitStage();
     const q = (id) => document.querySelector(id);
     function render() {
@@ -296,6 +305,7 @@
         window.clearInterval(timer);
         window.removeEventListener("storage", onStorage);
         window.removeEventListener("resize", fitStage);
+        if (hostWindow !== window) hostWindow.removeEventListener("resize", fitStage);
       },
       { once: true },
     );
