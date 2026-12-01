@@ -8807,6 +8807,12 @@ return {detect,crop,anchors,percentageRegion};
         },
       });
       const on = (id, fn) => q(id)?.addEventListener("click", fn);
+      const controls = q(".floating-controls"),
+        controlsToggleIcon = q("#controlsToggleIcon");
+      controls?.addEventListener("toggle", () => {
+        if (controlsToggleIcon)
+          controlsToggleIcon.textContent = controls.open ? "−" : "+";
+      });
       on("#shareGameBtn", capture.connect);
       on("#stopSharingBtn", capture.stop);
       on("#readFrame", () => capture.captureFrame(true));
@@ -9041,7 +9047,7 @@ return {detect,crop,anchors,percentageRegion};
 </div>
 </div>
 <details class="floating-controls">
-  <summary class="floating-controls-trigger"><span class="control-symbol" aria-hidden="true">☷</span><span>Tracking controls</span><span class="control-hint">Share · pause · settings</span></summary>
+  <summary class="floating-controls-trigger"><span class="control-symbol" aria-hidden="true">☷</span><span>Tracking controls</span><span class="control-hint">Share · pause · settings</span><span class="control-toggle-icon" id="controlsToggleIcon" aria-hidden="true">+</span></summary>
   <section class="panel setup" aria-label="Tracking controls">
     <div class="panel-head"><span class="label">Capture</span><span class="tag">10 SEC INTERVAL</span></div>
     <div class="setup-step"><div class="num">01</div><div class="step-body"><b>Share MapleStory</b><p>Choose the MapleStory window in the browser picker and keep this dashboard open while playing.</p></div></div>

@@ -155,6 +155,12 @@
         },
       });
       const on = (id, fn) => q(id)?.addEventListener("click", fn);
+      const controls = q(".floating-controls"),
+        controlsToggleIcon = q("#controlsToggleIcon");
+      controls?.addEventListener("toggle", () => {
+        if (controlsToggleIcon)
+          controlsToggleIcon.textContent = controls.open ? "−" : "+";
+      });
       on("#shareGameBtn", capture.connect);
       on("#stopSharingBtn", capture.stop);
       on("#readFrame", () => capture.captureFrame(true));

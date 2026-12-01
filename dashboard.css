@@ -1701,7 +1701,21 @@ body:not(.stream-card) .floating-controls-trigger {
 }
 
 body:not(.stream-card) .floating-controls-trigger::after {
-  color: #4d762b;
+  content: none;
+}
+
+body:not(.stream-card) .control-toggle-icon {
+  display: grid;
+  flex: 0 0 21px;
+  width: 21px;
+  height: 21px;
+  margin-left: auto;
+  place-items: center;
+  border: 1px solid currentColor;
+  border-radius: 3px;
+  background: #ffffff55;
+  color: inherit;
+  font: 700 16px/1 Arial, sans-serif;
 }
 
 body:not(.stream-card) .floating-controls-trigger:hover {
