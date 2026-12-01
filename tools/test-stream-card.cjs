@@ -246,6 +246,7 @@ assert.equal(
 const nodes = new Map(),
   events = new Map(),
   intervals = [];
+const bodyClasses = new Set(["dashboard"]);
 const potionSnapshots = new Map([
   ["maple-track-potion-costs-v1", JSON.stringify(knownPotionCosts)],
 ]);
@@ -258,7 +259,11 @@ const q = (id) => {
       setAttribute(name, value) {
         this[name] = value;
       },
-      classList: { add() {}, toggle() {} },
+      classList: {
+        add(name) { if (id === "body") bodyClasses.add(name); },
+        remove(name) { if (id === "body") bodyClasses.delete(name); },
+        toggle() {},
+      },
       innerHTML: "",
     });
   return nodes.get(id);
@@ -305,6 +310,7 @@ require("../app").mount({
   location: context.location,
   navigator: context.navigator,
 });
+assert.deepEqual([...bodyClasses], ["stream-card"]);
 assert.equal(writes, 0);
 assert.equal(q("#cardLevel").textContent, "32");
 assert.equal(q("#cardRate").textContent, "—", "Rates stay blank without a recognized map visit");

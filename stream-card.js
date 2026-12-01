@@ -184,6 +184,7 @@
     now = Date.now,
   }) {
     document.title = "Maple Track · Stream card";
+    document.body.classList.remove("dashboard");
     document.body.classList.add("stream-card");
     document.querySelector(".app").innerHTML = `
       <div class="stream-card-viewport">

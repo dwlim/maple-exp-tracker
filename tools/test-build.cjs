@@ -4,12 +4,40 @@ const assert = require("node:assert/strict"),
 const html = fs.readFileSync("index.html", "utf8"),
   source = fs.readFileSync("hud-regions.js", "utf8"),
   next = render(html, "HUD REGIONS", source);
-assert.match(html, /<link\s+rel="stylesheet"\s+href="\.\/dashboard\.css"\s*\/>/);
-assert.ok(fs.existsSync("dashboard.css"), "Dashboard stylesheet is present");
+for (const stylesheet of ["app.css", "dashboard.css", "stream-card.css"]) {
+  assert.match(
+    html,
+    new RegExp(`<link\\s+rel="stylesheet"\\s+href="\\./${stylesheet}"\\s*\\/>`),
+    `${stylesheet} is linked from the app`,
+  );
+  assert.ok(fs.existsSync(stylesheet), `${stylesheet} is present`);
+  assert.match(
+    fs.readFileSync(".github/workflows/pages.yml", "utf8"),
+    new RegExp(`cp ${stylesheet} _site/${stylesheet}`),
+    `Pages deployment publishes ${stylesheet}`,
+  );
+}
+assert.doesNotMatch(html, /<style\b/i, "Application styles live in external stylesheets");
+assert.match(html, /<body class="dashboard">/, "Dashboard styling has an explicit page scope");
 assert.match(
-  fs.readFileSync(".github/workflows/pages.yml", "utf8"),
-  /cp dashboard\.css _site\/dashboard\.css/,
-  "Pages deployment publishes the dashboard stylesheet",
+  fs.readFileSync("stream-card.css", "utf8"),
+  /body\.stream-card \.stream-panel/,
+  "Stream-card styles are isolated in their own stylesheet",
+);
+assert.doesNotMatch(
+  fs.readFileSync("dashboard.css", "utf8"),
+  /\.stream-panel/,
+  "Dashboard stylesheet does not own stream-card presentation",
+);
+assert.doesNotMatch(
+  fs.readFileSync("app.css", "utf8"),
+  /\.stream-panel|body\.stream-card/,
+  "Base stylesheet does not own stream-card presentation",
+);
+assert.doesNotMatch(
+  fs.readFileSync("dashboard.css", "utf8"),
+  /body:not\(\.stream-card\)/,
+  "Dashboard styles use the explicit dashboard scope",
 );
 assert.equal(
   render(next, "HUD REGIONS", source),
