@@ -941,6 +941,73 @@ body:not(.stream-card) .quickslot-card canvas {
   }
 }
 
+/* Final dashboard component rhythm, after legacy layout rules. */
+body:not(.stream-card) .panel-head,
+body:not(.stream-card) .chart-title {
+  min-height: 38px;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.35;
+}
+
+body:not(.stream-card) .panel-head .label,
+body:not(.stream-card) .chart-title > span:first-child {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: .35px;
+}
+
+body:not(.stream-card) .panel {
+  border-radius: 7px;
+}
+
+body:not(.stream-card) .chart-wrap,
+body:not(.stream-card) .stat,
+body:not(.stream-card) .quickslot-card,
+body:not(.stream-card) .crop-preview-grid > div {
+  border-radius: 6px;
+}
+
+body:not(.stream-card) .stat,
+body:not(.stream-card) .chart-wrap,
+body:not(.stream-card) .quickslot-card,
+body:not(.stream-card) .crop-preview-grid > div {
+  border-color: #c7bb8b;
+}
+
+body:not(.stream-card) .meso-metrics-grid .stat {
+  display: flex;
+  min-height: 104px !important;
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+body:not(.stream-card) .meso-metrics-grid .k {
+  color: #42565d;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: .25px;
+}
+
+body:not(.stream-card) .meso-metrics-grid .v {
+  color: #203944;
+  font-size: clamp(19px, 1.8vw, 24px);
+  font-weight: 800;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+body:not(.stream-card) .meso-metrics-grid .v.lime {
+  color: #426d2c;
+}
+
+body:not(.stream-card) .meso-metrics-grid .hint {
+  margin-top: auto;
+  color: #53646a;
+  font-size: 10px;
+  line-height: 1.35;
+}
+
 /* Keep the decision-making stats above the fold; put deep history and setup on demand. */
 body:not(.stream-card) .app {
   width: min(100%, 1440px);
