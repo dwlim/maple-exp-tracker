@@ -186,6 +186,8 @@
     document.title = "Maple Track · Stream card";
     document.body.classList.add("stream-card");
     document.querySelector(".app").innerHTML = `
+      <div class="stream-card-viewport">
+      <div class="stream-card-stage">
       <section class="stream-panel" aria-label="Maple Track live stream card">
         <header><span>MAPLE TRACK</span><span id="cardStatus">CONNECTING</span></header>
         <div class="stream-values">
@@ -214,7 +216,16 @@
           </svg>
           <span id="cardGraphHint">Waiting for readings</span>
         </div>
-      </section>`;
+      </section>
+      </div>
+      </div>`;
+    const stage = document.querySelector(".stream-card-stage"),
+      fitStage = () => {
+        const scale = Math.min(window.innerWidth / 420, window.innerHeight / 410);
+        stage.style.transform = `scale(${Math.max(0.1, scale)})`;
+      };
+    window.addEventListener("resize", fitStage);
+    fitStage();
     const q = (id) => document.querySelector(id);
     function render() {
       let state = {};
@@ -284,6 +295,7 @@
       () => {
         window.clearInterval(timer);
         window.removeEventListener("storage", onStorage);
+        window.removeEventListener("resize", fitStage);
       },
       { once: true },
     );
