@@ -1700,8 +1700,10 @@ body:not(.stream-card) .floating-controls-trigger {
   color: #344c33;
 }
 
-body:not(.stream-card) .floating-controls-trigger::after {
+body:not(.stream-card) .floating-controls-trigger::after,
+body:not(.stream-card) .floating-controls[open] .floating-controls-trigger::after {
   content: none;
+  display: none;
 }
 
 body:not(.stream-card) .control-toggle-icon {
