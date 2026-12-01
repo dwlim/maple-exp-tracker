@@ -8835,40 +8835,42 @@ return {detect,crop,anchors,percentageRegion};
           );
       });
       on("#alwaysOnTopCardBtn", async () => {
-        const pip = window.documentPictureInPicture;
-        if (!pip?.requestWindow) {
+        const pictureInPicture = window.documentPictureInPicture;
+        if (!pictureInPicture?.requestWindow) {
           view.notice(
-            "Always-on-top mode is not supported in this browser. Use Open stream card for a regular popup.",
+            "Always-on-top mode requires a browser with Document Picture-in-Picture support. Use Open stream card for a regular popup.",
           );
           return;
         }
+
         try {
-          const url = new URL(location.href);
-          url.search = "?stream=1";
-          const pipWindow = pip.window || (await pip.requestWindow({
-            width: 420,
-            height: 410,
-          }));
-          const doc = pipWindow.document;
-          doc.title = "Maple Track · Always on top";
-          doc.documentElement.style.cssText =
+          const pipWindow = pictureInPicture.window?.document
+            ? pictureInPicture.window
+            : await pictureInPicture.requestWindow({ width: 420, height: 410 });
+          const cardUrl = new URL(location.href);
+          cardUrl.search = "?stream=1";
+
+          pipWindow.document.title = "Maple Track · Always on top";
+          pipWindow.document.documentElement.style.cssText =
             "width:100%;height:100%;margin:0;overflow:hidden;background:transparent";
-          doc.body.style.cssText =
+          pipWindow.document.body.style.cssText =
             "width:100%;height:100%;margin:0;overflow:hidden;background:transparent";
-          let frame = doc.querySelector("iframe[data-maple-track-stream]");
+
+          let frame = pipWindow.document.querySelector(
+            "iframe[data-maple-track-stream]",
+          );
           if (!frame) {
-            frame = doc.createElement("iframe");
+            frame = pipWindow.document.createElement("iframe");
             frame.dataset.mapleTrackStream = "true";
             frame.title = "Maple Track stream card";
-            frame.style.cssText =
-              "display:block;width:100%;height:100%;border:0";
-            doc.body.replaceChildren(frame);
+            frame.style.cssText = "display:block;width:100%;height:100%;border:0";
+            pipWindow.document.body.replaceChildren(frame);
           }
-          frame.src = url.href;
+          frame.src = cardUrl.href;
           pipWindow.focus();
         } catch (error) {
           view.notice(
-            "Could not open the always-on-top window. Use Open stream card for a regular popup.",
+            "Could not open the always-on-top card. Allow popups for Maple Track, then try again or use Open stream card.",
           );
         }
       });

@@ -204,6 +204,46 @@
             "Allow popups for Maple Track, then click Open stream card again.",
           );
       });
+      on("#alwaysOnTopCardBtn", async () => {
+        const pictureInPicture = window.documentPictureInPicture;
+        if (!pictureInPicture?.requestWindow) {
+          view.notice(
+            "Always-on-top mode requires a browser with Document Picture-in-Picture support. Use Open stream card for a regular popup.",
+          );
+          return;
+        }
+
+        try {
+          const pipWindow = pictureInPicture.window?.document
+            ? pictureInPicture.window
+            : await pictureInPicture.requestWindow({ width: 420, height: 410 });
+          const cardUrl = new URL(location.href);
+          cardUrl.search = "?stream=1";
+
+          pipWindow.document.title = "Maple Track · Always on top";
+          pipWindow.document.documentElement.style.cssText =
+            "width:100%;height:100%;margin:0;overflow:hidden;background:transparent";
+          pipWindow.document.body.style.cssText =
+            "width:100%;height:100%;margin:0;overflow:hidden;background:transparent";
+
+          let frame = pipWindow.document.querySelector(
+            "iframe[data-maple-track-stream]",
+          );
+          if (!frame) {
+            frame = pipWindow.document.createElement("iframe");
+            frame.dataset.mapleTrackStream = "true";
+            frame.title = "Maple Track stream card";
+            frame.style.cssText = "display:block;width:100%;height:100%;border:0";
+            pipWindow.document.body.replaceChildren(frame);
+          }
+          frame.src = cardUrl.href;
+          pipWindow.focus();
+        } catch (error) {
+          view.notice(
+            "Could not open the always-on-top card. Allow popups for Maple Track, then try again or use Open stream card.",
+          );
+        }
+      });
       view.bindCalibration();
       view.updateRegionStatus();
       view.update();
