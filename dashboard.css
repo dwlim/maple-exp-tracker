@@ -941,251 +941,6 @@ body:not(.stream-card) .quickslot-card canvas {
   }
 }
 
-/* Classic Maple-inspired window chrome for the main dashboard only. */
-body:not(.stream-card) {
-  --bg: #101827;
-  --panel: #20314b;
-  --panel2: #2a3e5b;
-  --line: #58769a;
-  --muted: #b1c4d9;
-  --text: #f4f1e7;
-  --lime: #d5e985;
-  --good: #a5e6c3;
-  --pink: #ffaaa0;
-  --purple: #c1b5f3;
-  background:
-    radial-gradient(ellipse at 16% -14%, #9dc7f51c, transparent 42rem),
-    linear-gradient(180deg, #121d2e, #0d1523 72%);
-}
-
-body:not(.stream-card) h1 {
-  font-family: "Silkscreen", Manrope, sans-serif;
-  font-size: clamp(22px, 2.2vw, 29px);
-  line-height: 1.35;
-  letter-spacing: -.5px;
-}
-
-body:not(.stream-card) .brand strong,
-body:not(.stream-card) .label,
-body:not(.stream-card) .tag,
-body:not(.stream-card) .k,
-body:not(.stream-card) .level-name,
-body:not(.stream-card) .chart-title,
-body:not(.stream-card) .foot {
-  font-family: "Silkscreen", "DM Mono", monospace;
-}
-
-body:not(.stream-card) .brand strong {
-  color: #f4e5a7;
-  font-size: 11px;
-  letter-spacing: 0;
-}
-
-body:not(.stream-card) .brand span {
-  color: #b9c9dc;
-}
-
-body:not(.stream-card) .mark {
-  border: 2px solid #b7d6ed;
-  background: linear-gradient(145deg, #83c6ed, #477daf);
-  box-shadow: inset 1px 1px #d4efff, inset -2px -2px #315b86, 0 2px 0 #0b1320;
-  color: #fff1ae;
-  text-shadow: 1px 1px #35506d;
-}
-
-body:not(.stream-card) .top {
-  border-color: #496481;
-}
-
-body:not(.stream-card) .live-pill {
-  border-color: #7290b1;
-  border-radius: 7px;
-  background: linear-gradient(180deg, #2b4260, #1b2b42);
-  box-shadow: inset 1px 1px #91abc5, inset -1px -1px #152338;
-  color: #e4edf6;
-}
-
-body:not(.stream-card) .panel {
-  border-color: #6785a7;
-  border-radius: 11px;
-  background: linear-gradient(180deg, #2a3d59 0%, #1c2b42 100%);
-  box-shadow:
-    inset 1px 1px #a5bfd8,
-    inset -1px -1px #142137,
-    0 3px 0 #0a111d,
-    0 9px 22px #0005;
-}
-
-body:not(.stream-card) .label {
-  color: #e2edf8;
-  font-size: 10px;
-  letter-spacing: .15px;
-  text-shadow: 1px 1px #16253a;
-}
-
-body:not(.stream-card) .tag {
-  border-color: #6b89a9;
-  border-radius: 6px;
-  background: linear-gradient(180deg, #344c6b, #253a55);
-  box-shadow: inset 1px 1px #8ca8c5, inset -1px -1px #1c2d45;
-  color: #e3edf7;
-}
-
-body:not(.stream-card) .stat {
-  border-color: #4a6686;
-  border-radius: 9px;
-  background: linear-gradient(180deg, #293d59, #22344e);
-  box-shadow: inset 1px 1px #597797, inset -1px -1px #1c2b41;
-}
-
-body:not(.stream-card) .stats > .stat:first-child {
-  border-color: #b6c77c;
-  background: linear-gradient(180deg, #354b55, #273b4d);
-  box-shadow: inset 1px 1px #c6d8a0, inset -1px -1px #203344;
-}
-
-body:not(.stream-card) .k,
-body:not(.stream-card) .level-name {
-  color: #c4d4e5;
-  text-shadow: 1px 1px #17263a;
-}
-
-body:not(.stream-card) .v,
-body:not(.stream-card) .level-num,
-body:not(.stream-card) .eta b {
-  text-shadow: 1px 2px #111c2d;
-}
-
-body:not(.stream-card) .lime {
-  color: #e7ed91;
-}
-
-body:not(.stream-card) .hint,
-body:not(.stream-card) .subtle,
-body:not(.stream-card) .chart-title .subtle,
-body:not(.stream-card) .progress-meta,
-body:not(.stream-card) .foot {
-  color: #bdcce0;
-}
-
-body:not(.stream-card) .chart-wrap {
-  border-color: #5a7798;
-  border-radius: 9px;
-  background: linear-gradient(180deg, #18263b, #1d2d45);
-  box-shadow: inset 1px 1px #7894b2, inset -1px -1px #142137;
-}
-
-body:not(.stream-card) .chart-title {
-  color: #e4ebf2;
-}
-
-body:not(.stream-card) .progress {
-  border: 1px solid #7894af;
-  background: #17253a;
-  box-shadow: inset 1px 1px #111c2d;
-}
-
-body:not(.stream-card) .progress span {
-  background: linear-gradient(180deg, #e5eb98, #b8d764);
-  box-shadow: inset 0 1px #f6f7c9;
-}
-
-body:not(.stream-card) .map-session {
-  border-color: #58769a !important;
-  border-radius: 9px;
-  background: linear-gradient(180deg, #2a3d59, #22334d);
-}
-
-body:not(.stream-card) .map-session-grid .stat {
-  background: #1b2b43;
-}
-
-body:not(.stream-card) .btn,
-body:not(.stream-card) .calibration-tools button,
-body:not(.stream-card) .ocr-tools button {
-  border: 1px solid #7898b8;
-  border-radius: 7px;
-  background: linear-gradient(180deg, #496d92, #304f72);
-  box-shadow: inset 1px 1px #aec8df, inset -1px -2px #243d5a, 0 2px 0 #101a29;
-  color: #f5f3e8;
-}
-
-body:not(.stream-card) .btn:hover,
-body:not(.stream-card) .calibration-tools button:hover,
-body:not(.stream-card) .ocr-tools button:hover {
-  border-color: #c7d8a0;
-  background: linear-gradient(180deg, #587da2, #3a5d80);
-}
-
-body:not(.stream-card) .btn:active,
-body:not(.stream-card) .calibration-tools button:active,
-body:not(.stream-card) .ocr-tools button:active {
-  transform: translateY(1px);
-  box-shadow: inset 1px 1px #29435f, 0 1px 0 #101a29;
-}
-
-body:not(.stream-card) .setup #shareGameBtn {
-  border-color: #e0d58a !important;
-  background: linear-gradient(180deg, #8eb765, #668a4c);
-  box-shadow: inset 1px 1px #d9e9b4, inset -1px -2px #4b6a3a, 0 2px 0 #101a29;
-  color: #fff9dd;
-}
-
-body:not(.stream-card) .floating-controls[open] {
-  border-color: #7c9cbb;
-  background: #20314b;
-  box-shadow: inset 1px 1px #b4c9dc, inset -1px -1px #142137, 0 8px 28px #0008;
-}
-
-body:not(.stream-card) .floating-controls-trigger {
-  border-color: #d0bc70;
-  border-radius: 9px;
-  background: linear-gradient(180deg, #425c7a, #293f5b);
-  box-shadow: inset 1px 1px #b3c6d8, inset -1px -2px #1b2d45, 0 3px 0 #0a111d;
-  color: #fff2bb;
-}
-
-body:not(.stream-card) .control-symbol {
-  border: 1px solid #d7d189;
-  border-radius: 6px;
-  background: linear-gradient(180deg, #e4e29b, #a9bd67);
-  box-shadow: inset 1px 1px #fbf4c8, inset -1px -1px #7e914f;
-  color: #33445a;
-}
-
-body:not(.stream-card) .quickslot-card {
-  border-color: #536f90;
-  border-radius: 9px;
-  background: linear-gradient(180deg, #2a3d59, #21324b);
-  box-shadow: inset 1px 1px #5d7b9b, inset -1px -1px #1a2940;
-}
-
-body:not(.stream-card) .quickslot-card select,
-body:not(.stream-card) .quickslot-price input {
-  border-color: #6c88a7;
-  border-radius: 6px;
-  background: linear-gradient(180deg, #1b2a40, #253954);
-  box-shadow: inset 1px 1px #142137;
-  color: #f4f1e7;
-}
-
-body:not(.stream-card) .compact-disclosure > summary::after {
-  color: #f0d77d;
-  text-shadow: 1px 1px #1b2a40;
-}
-
-body:not(.stream-card) .compact-disclosure[open] > summary {
-  border-color: #5c7999;
-}
-
-body:not(.stream-card) button:focus-visible,
-body:not(.stream-card) a:focus-visible,
-body:not(.stream-card) input:focus-visible,
-body:not(.stream-card) select:focus-visible {
-  outline: 2px solid #f0d77d;
-  outline-offset: 2px;
-}
-
 /* Keep the decision-making stats above the fold; put deep history and setup on demand. */
 body:not(.stream-card) .app {
   width: min(100%, 1440px);
@@ -1436,5 +1191,395 @@ body:not(.stream-card) .history-panel > summary .tag {
 
   body:not(.stream-card) .resource-grid {
     grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* BasilMarket-era portal layout meets classic MapleStory window chrome. */
+body:not(.stream-card) {
+  --bg: #e8e3c9;
+  --panel: #fffdf0;
+  --panel2: #f7f1d8;
+  --line: #c7bb8b;
+  --muted: #626b68;
+  --text: #263b4b;
+  --lime: #6b9b39;
+  --good: #4d925f;
+  --pink: #a94752;
+  --purple: #645c9f;
+  background-color: var(--bg);
+  background-image: radial-gradient(#9e946d30 .7px, transparent .7px);
+  background-size: 5px 5px;
+  color: var(--text);
+}
+
+body:not(.stream-card) .app {
+  width: min(100%, 1240px);
+  padding: 14px 18px 32px;
+}
+
+body:not(.stream-card) .top {
+  min-height: 70px;
+  margin: 0 0 14px;
+  padding: 9px 14px;
+  border: 2px solid #b2c579;
+  border-radius: 4px;
+  background: repeating-linear-gradient(135deg, #74a846 0 8px, #7fb451 8px 16px);
+  box-shadow: inset 0 1px #d8ed9d, inset 0 -2px #466d36, 0 2px 0 #b8ae86;
+}
+
+body:not(.stream-card) .brand {
+  gap: 9px;
+}
+
+body:not(.stream-card) .brand strong {
+  color: #fff9d9;
+  font: 700 19px/1.2 Manrope, system-ui, sans-serif;
+  letter-spacing: -.7px;
+  text-shadow: 1px 2px #335d35;
+  text-transform: capitalize;
+}
+
+body:not(.stream-card) .brand span {
+  color: #f0f4d1;
+  font: 10px Manrope, system-ui, sans-serif;
+  letter-spacing: .2px;
+  text-shadow: 1px 1px #426742;
+}
+
+body:not(.stream-card) .mark {
+  width: 40px;
+  height: 40px;
+  border: 2px solid #e7df9b;
+  border-radius: 50%;
+  background: linear-gradient(145deg, #fff3a1, #e2a641);
+  box-shadow: inset 1px 1px #fff8d4, 0 2px 0 #436d36;
+  color: #46723b;
+  text-shadow: none;
+}
+
+body:not(.stream-card) .topright {
+  gap: 8px;
+}
+
+body:not(.stream-card) .topright > .subtle,
+body:not(.stream-card) .live-pill {
+  border: 1px solid #b6c985;
+  border-radius: 3px;
+  padding: 6px 9px;
+  background: linear-gradient(180deg, #f1f5cf, #dce6af);
+  box-shadow: inset 0 1px #fffde2, 0 1px #446d35;
+  color: #3a5939;
+  font: 10px "DM Mono", monospace;
+  letter-spacing: .2px;
+}
+
+body:not(.stream-card) .live-pill i {
+  box-shadow: 0 0 0 2px #edf4cc;
+}
+
+body:not(.stream-card) h1 {
+  margin: 5px 0 2px;
+  color: #314d65;
+  font: 700 clamp(22px, 2.5vw, 30px)/1.2 Manrope, system-ui, sans-serif;
+  letter-spacing: -.7px;
+}
+
+body:not(.stream-card) h1 em {
+  color: #6a993c;
+}
+
+body:not(.stream-card) .intro {
+  margin: 0 0 13px;
+  color: #626d70;
+  font: 11px Manrope, system-ui, sans-serif;
+}
+
+body:not(.stream-card) .grid {
+  gap: 12px;
+  grid-template-columns: minmax(0, 1.35fr) minmax(290px, .85fr);
+}
+
+body:not(.stream-card) .panel {
+  overflow: hidden;
+  padding: 0 14px 14px;
+  border: 1px solid #91a0a0;
+  border-radius: 5px;
+  background: var(--panel);
+  box-shadow: inset 0 0 0 2px #fff, 0 2px 0 #c2b991, 0 4px 10px #38412b20;
+}
+
+body:not(.stream-card) .panel-head {
+  min-height: 35px;
+  margin: 0 -14px 12px;
+  padding: 6px 11px;
+  border-bottom: 1px solid #386788;
+  background: linear-gradient(180deg, #8bc6e4 0%, #66a9d2 48%, #4d8db9 100%);
+  box-shadow: inset 0 1px #d8f0ff, inset 0 -2px #39759e;
+}
+
+body:not(.stream-card) .label {
+  color: #fffef2;
+  font: 700 11px Manrope, system-ui, sans-serif;
+  letter-spacing: .1px;
+  text-shadow: 1px 1px #386d91;
+  text-transform: none;
+}
+
+body:not(.stream-card) .tag {
+  border: 1px solid #abc8d7;
+  border-radius: 3px;
+  padding: 3px 6px;
+  background: #eaf4f2;
+  box-shadow: inset 0 1px #fff;
+  color: #375568;
+  font: 9px "DM Mono", monospace;
+}
+
+body:not(.stream-card) .stats {
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+body:not(.stream-card) .stat {
+  min-height: 82px;
+  padding: 10px;
+  border: 1px solid #d3cba9;
+  border-radius: 4px;
+  background: linear-gradient(180deg, #fffef7, #f5f0d9);
+  box-shadow: inset 0 1px #fff;
+}
+
+body:not(.stream-card) .stats > .stat:first-child {
+  border-color: #a8bb70;
+  background: linear-gradient(180deg, #f4f8dc, #e8efc6);
+  box-shadow: inset 0 1px #fffde8;
+}
+
+body:not(.stream-card) .k,
+body:not(.stream-card) .level-name {
+  color: #5f6d70;
+  font: 10px "DM Mono", monospace;
+  letter-spacing: .1px;
+  text-shadow: none;
+}
+
+body:not(.stream-card) .v {
+  color: #293f50;
+  font-size: clamp(20px, 1.9vw, 25px);
+  text-shadow: none;
+}
+
+body:not(.stream-card) .lime {
+  color: #5d8d35;
+}
+
+body:not(.stream-card) .hint,
+body:not(.stream-card) .subtle,
+body:not(.stream-card) .foot,
+body:not(.stream-card) .progress-meta {
+  color: #687275;
+}
+
+body:not(.stream-card) .level-row {
+  margin: 1px 0 11px;
+}
+
+body:not(.stream-card) .level-num {
+  color: #d27838;
+  font-size: 54px;
+  letter-spacing: -2px;
+  text-shadow: 1px 2px #efddb0;
+}
+
+body:not(.stream-card) .map-session {
+  border-color: #d2c9a5 !important;
+  border-radius: 4px;
+  background: #f7f1d8;
+}
+
+body:not(.stream-card) .map-session-grid .stat {
+  background: linear-gradient(180deg, #fffef7, #f5f0d9);
+}
+
+body:not(.stream-card) .map-name-row {
+  margin: 0 0 7px;
+  padding: 6px 7px;
+  border: 1px solid #d7d0b3;
+  border-radius: 3px;
+  background: #f4f1df;
+}
+
+body:not(.stream-card) .map-name-row b {
+  color: #3c7190;
+  font-size: 11px;
+}
+
+body:not(.stream-card) .progress {
+  height: 10px;
+  border: 1px solid #929a89;
+  border-radius: 7px;
+  background: #d8d7c9;
+  box-shadow: inset 0 1px 2px #8d907f66;
+}
+
+body:not(.stream-card) .progress span {
+  background: linear-gradient(180deg, #9ed960, #68a744);
+  box-shadow: inset 0 1px #d5f3a4;
+}
+
+body:not(.stream-card) .eta {
+  border-color: #d2c9a5;
+}
+
+body:not(.stream-card) .eta b {
+  color: #d27838;
+}
+
+body:not(.stream-card) .chart-wrap {
+  padding: 11px;
+  border: 1px solid #d2c9a5;
+  border-radius: 4px;
+  background: #fffef6;
+  box-shadow: inset 0 1px #fff;
+}
+
+body:not(.stream-card) .chart-title {
+  color: #fff;
+  margin: -11px -11px 10px;
+  padding: 6px 9px;
+  border-bottom: 1px solid #b77939;
+  background: linear-gradient(180deg, #f2b768, #d78d43);
+  font: 700 11px Manrope, system-ui, sans-serif;
+}
+
+body:not(.stream-card) .chart-title .subtle {
+  color: #fff7de;
+}
+
+body:not(.stream-card) .chart-title .btn {
+  padding: 4px 7px;
+  font-size: 9px;
+}
+
+body:not(.stream-card) .chart text {
+  fill: #647070;
+}
+
+body:not(.stream-card) .gridline {
+  stroke: #d7d3c1;
+}
+
+body:not(.stream-card) .line {
+  stroke: #76a842;
+}
+
+body:not(.stream-card) .dot {
+  stroke: #fdfbed;
+}
+
+body:not(.stream-card) .resource-grid {
+  gap: 10px;
+}
+
+body:not(.stream-card) .resource-grid .stat {
+  min-height: 72px;
+}
+
+body:not(.stream-card) .btn,
+body:not(.stream-card) .calibration-tools button,
+body:not(.stream-card) .ocr-tools button {
+  border: 1px solid #8299a4;
+  border-radius: 4px;
+  background: linear-gradient(180deg, #eaf5f8, #c6dce6);
+  box-shadow: inset 0 1px #fff, 0 2px 0 #aab29b;
+  color: #2f5366;
+}
+
+body:not(.stream-card) .btn:hover,
+body:not(.stream-card) .calibration-tools button:hover,
+body:not(.stream-card) .ocr-tools button:hover {
+  border-color: #668eaa;
+  background: linear-gradient(180deg, #f7fcff, #d6e9f1);
+}
+
+body:not(.stream-card) .setup #shareGameBtn {
+  border-color: #7b9d49 !important;
+  background: linear-gradient(180deg, #9acb5d, #6f9e42);
+  box-shadow: inset 0 1px #d7edaa, 0 2px 0 #9aa77e;
+  color: #fffef0;
+}
+
+body:not(.stream-card) .floating-controls-trigger {
+  border: 1px solid #8a9c73;
+  border-radius: 4px;
+  background: linear-gradient(180deg, #f5f8d6, #dfe9b2);
+  box-shadow: inset 0 1px #fff, 0 2px 0 #b6ae87;
+  color: #435d3d;
+}
+
+body:not(.stream-card) .floating-controls[open] {
+  border-color: #91a0a0;
+  background: var(--panel);
+}
+
+body:not(.stream-card) .control-symbol {
+  border: 1px solid #abbc78;
+  border-radius: 3px;
+  background: linear-gradient(180deg, #fff4b5, #e7bd62);
+  color: #735c2d;
+}
+
+body:not(.stream-card) .quickslot-card {
+  border-color: #d0c7a5;
+  border-radius: 4px;
+  background: #fbf8e9;
+  box-shadow: inset 0 1px #fff;
+}
+
+body:not(.stream-card) .quickslot-card select,
+body:not(.stream-card) .quickslot-price input {
+  border-color: #bdb99f;
+  border-radius: 3px;
+  background: #fffef7;
+  box-shadow: inset 0 1px 2px #5f65461a;
+  color: #2c3f4b;
+}
+
+body:not(.stream-card) .compact-disclosure > summary::after {
+  color: #5d8d35;
+  text-shadow: none;
+}
+
+body:not(.stream-card) .compact-disclosure[open] > summary {
+  border-color: #d2c9a5;
+}
+
+body:not(.stream-card) button:focus-visible,
+body:not(.stream-card) a:focus-visible,
+body:not(.stream-card) input:focus-visible,
+body:not(.stream-card) select:focus-visible {
+  outline: 2px solid #ce8d3e;
+  outline-offset: 2px;
+}
+
+@media (max-width: 700px) {
+  body:not(.stream-card) .top {
+    align-items: flex-start;
+    gap: 8px;
+  }
+
+  body:not(.stream-card) .topright {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+
+  body:not(.stream-card) .panel {
+    padding-left: 11px;
+    padding-right: 11px;
+  }
+
+  body:not(.stream-card) .panel-head {
+    margin-left: -11px;
+    margin-right: -11px;
   }
 }
