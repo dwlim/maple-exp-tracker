@@ -190,7 +190,7 @@
       <div class="stream-card-viewport">
       <div class="stream-card-stage">
       <section class="stream-panel" aria-label="Maple Track live stream card">
-        <header><span>MAPLE TRACK</span><span id="cardStatus" class="stream-status" data-state="offline">CONNECTING</span></header>
+        <header><span>MAPLE TRACK</span><span id="cardStatus" class="stream-status" data-state="offline" role="img" aria-label="Tracker connecting" title="Tracker connecting">CONNECTING</span></header>
         <div class="stream-values">
           <div><span>LEVEL</span><strong id="cardLevel">—</strong></div>
           <div><span>EXP / HOUR</span><strong id="cardRate">—</strong></div>
@@ -274,6 +274,13 @@
         : m.status === "PAUSED"
           ? "paused"
           : "offline");
+      const statusLabel = m.status === "TRACKING"
+        ? "Tracker online"
+        : m.status === "PAUSED"
+          ? "Tracker paused"
+          : "Tracker offline";
+      status.setAttribute("aria-label", statusLabel);
+      status.setAttribute("title", statusLabel);
       status.textContent = m.status;
       q("#cardMapName").textContent = state.mapName
         ? "MAP · " + state.mapName

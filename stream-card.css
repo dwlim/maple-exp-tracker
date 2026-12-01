@@ -80,9 +80,9 @@ body.stream-card .stream-panel header > span:first-child {
 
 body.stream-card .stream-panel header > span:last-of-type {
   color: #f2f8fc;
-  font-size: 10px;
+  font-size: 0;
   font-weight: 600;
-  letter-spacing: .6px;
+  letter-spacing: 0;
 }
 
 body.stream-card .stream-status {
@@ -92,15 +92,16 @@ body.stream-card .stream-status {
   transform: translateY(-50%);
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 0;
+  line-height: 0;
 }
 
 body.stream-card .stream-status::before {
   content: "";
   display: block;
-  width: 9px;
-  height: 9px;
-  flex: 0 0 9px;
+  width: 10px;
+  height: 10px;
+  flex: 0 0 10px;
   border: 1px solid #ffffffaa;
   border-radius: 50%;
   background: #cf5049;
@@ -112,7 +113,7 @@ body.stream-card .stream-status[data-state="online"]::before {
 }
 
 body.stream-card .stream-status[data-state="paused"]::before {
-  background: #e3a43b;
+  background: #e5c546;
 }
 
 body.stream-card .stream-values {

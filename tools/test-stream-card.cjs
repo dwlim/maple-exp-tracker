@@ -313,6 +313,7 @@ require("../app").mount({
 assert.deepEqual([...bodyClasses], ["stream-card"]);
 assert.equal(writes, 0);
 assert.equal(q("#cardLevel").textContent, "32");
+assert.equal(q("#cardStatus")["aria-label"], "Tracker online");
 assert.equal(q("#cardRate").textContent, "—", "Rates stay blank without a recognized map visit");
 assert.equal(q("#cardMapName").textContent, "MAP · SEARCHING FOR MAP");
 assert.match(q(".app").innerHTML, /<div class="stream-metrics-line">/);
@@ -348,6 +349,7 @@ stored = JSON.stringify({ ...state, samples: [], level: 56, running: false });
 events.get("storage")({ key: "maple-track-v1" });
 assert.equal(q("#cardLevel").textContent, "56");
 assert.equal(q("#cardStatus").textContent, "PAUSED");
+assert.equal(q("#cardStatus")["aria-label"], "Tracker paused");
 potionSnapshots.set("maple-track-potion-costs-v1", JSON.stringify({ enabled: false, updatedAt: now, items: knownPotionCosts.items }));
 events.get("storage")({ key: "maple-track-potion-costs-v1" });
 assert.equal(q("#cardHpPotionCost").textContent, "—");

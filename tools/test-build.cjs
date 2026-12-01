@@ -26,8 +26,13 @@ assert.match(
 );
 assert.match(
   fs.readFileSync("stream-card.css", "utf8"),
-  /body\.stream-card \.stream-status\s*\{\s*position: absolute;\s*top: 50%;\s*right: 10px;\s*transform: translateY\(-50%\);/,
-  "Stream-card status is right-aligned and vertically centered",
+  /body\.stream-card \.stream-status\s*\{\s*position: absolute;\s*top: 50%;\s*right: 10px;\s*transform: translateY\(-50%\);[\s\S]*?gap: 0;\s*line-height: 0;/,
+  "Stream-card status is a right-aligned, vertically centered indicator",
+);
+assert.match(
+  fs.readFileSync("stream-card.css", "utf8"),
+  /stream-status\[data-state="online"\]::before\s*\{\s*background: #[0-9a-f]+;\s*\}[\s\S]*?stream-status\[data-state="paused"\]::before\s*\{\s*background: #[0-9a-f]+;/,
+  "Stream-card has distinct online and paused indicator colors",
 );
 assert.doesNotMatch(
   fs.readFileSync("dashboard.css", "utf8"),
