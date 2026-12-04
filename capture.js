@@ -16,12 +16,14 @@
     pickupTrackingEnabled = false,
     onNewSession = () => {},
     onFrame = null,
+    onFaFrame = null,
     onInvalidate = () => {},
     now = Date.now,
     timers = { setTimeout, setInterval, clearInterval },
   }) {
     const PICKUP_TRACKING_ENABLED = pickupTrackingEnabled,
       FULL_SCAN_INTERVAL_MS = 10000,
+      FA_SCAN_INTERVAL_MS = 100,
       MAP_HEADER_POLL_INTERVAL_MS = 2000,
       DROP_FEED_POLL_INTERVAL_MS = 100,
       SESSION_IDLE_RESET_MS = 15 * 60 * 1000,
@@ -34,6 +36,8 @@
       timer = null,
       mapTimer = null,
       dropFeedTimer = null,
+      faTimer = null,
+      faTracking = false,
       mapProbeCanvas = null,
       mapProbeWidth = 0,
       mapProbeHeight = 0,
@@ -64,7 +68,8 @@
       timers.clearInterval(timer);
       timers.clearInterval(mapTimer);
       timers.clearInterval(dropFeedTimer);
-      timer = mapTimer = dropFeedTimer = null;
+      timers.clearInterval(faTimer);
+      timer = mapTimer = dropFeedTimer = faTimer = null;
       if (mapProbeCanvas) {
         mapProbeCanvas.width = 0;
         mapProbeCanvas.height = 0;
@@ -99,6 +104,22 @@
         "Sharing stopped. Your session readings are saved.",
       );
       view.update();
+    }
+    function syncFaTimer() {
+      const shouldRun = !!(faTracking && stream && !session.state.paused && onFaFrame);
+      if (!shouldRun) {
+        if (faTimer !== null) timers.clearInterval(faTimer);
+        faTimer = null;
+      } else if (faTimer === null) {
+        faTimer = timers.setInterval(() => {
+          if (stream && !session.state.paused && video.readyState >= 2 && video.videoWidth)
+            onFaFrame(now());
+        }, FA_SCAN_INTERVAL_MS);
+      }
+    }
+    function setFaTracking(enabled) {
+      faTracking = !!enabled;
+      syncFaTimer();
     }
     async function captureFrame(force = false, forceMap = false, skipItems = false) {
       if (
@@ -452,6 +473,7 @@
             pollDropFeed,
             DROP_FEED_POLL_INTERVAL_MS,
           );
+        syncFaTimer();
         await captureFrame();
       } catch (error) {
         if (pending) stop();
@@ -471,6 +493,7 @@
       const paused = !session.state.paused;
       updateSession({ paused, running: !paused });
       invalidate();
+      syncFaTimer();
       view.status(
         "waiting",
         session.state.paused
@@ -484,6 +507,7 @@
       connect,
       stop,
       captureFrame,
+      setFaTracking,
       downloadCurrentFrame,
       togglePause,
       invalidate,

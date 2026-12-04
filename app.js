@@ -146,6 +146,7 @@
         debugTools,
         debug,
         onFrame: items.process,
+        onFaFrame: items.sampleFaFrame,
         onNewSession: () => items.resetSession(),
         onInvalidate: items.invalidate,
         timers: {
@@ -154,6 +155,7 @@
           clearInterval: window.clearInterval.bind(window),
         },
       });
+      if (items.faAlert) capture.setFaTracking(true);
       const on = (id, fn) => q(id)?.addEventListener("click", fn);
       const controls = q(".floating-controls"),
         controlsToggleIcon = q("#controlsToggleIcon");

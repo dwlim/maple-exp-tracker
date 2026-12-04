@@ -6742,12 +6742,14 @@ return {detect,crop,anchors,percentageRegion};
     pickupTrackingEnabled = false,
     onNewSession = () => {},
     onFrame = null,
+    onFaFrame = null,
     onInvalidate = () => {},
     now = Date.now,
     timers = { setTimeout, setInterval, clearInterval },
   }) {
     const PICKUP_TRACKING_ENABLED = pickupTrackingEnabled,
       FULL_SCAN_INTERVAL_MS = 10000,
+      FA_SCAN_INTERVAL_MS = 100,
       MAP_HEADER_POLL_INTERVAL_MS = 2000,
       DROP_FEED_POLL_INTERVAL_MS = 100,
       SESSION_IDLE_RESET_MS = 15 * 60 * 1000,
@@ -6760,6 +6762,8 @@ return {detect,crop,anchors,percentageRegion};
       timer = null,
       mapTimer = null,
       dropFeedTimer = null,
+      faTimer = null,
+      faTracking = false,
       mapProbeCanvas = null,
       mapProbeWidth = 0,
       mapProbeHeight = 0,
@@ -6790,7 +6794,8 @@ return {detect,crop,anchors,percentageRegion};
       timers.clearInterval(timer);
       timers.clearInterval(mapTimer);
       timers.clearInterval(dropFeedTimer);
-      timer = mapTimer = dropFeedTimer = null;
+      timers.clearInterval(faTimer);
+      timer = mapTimer = dropFeedTimer = faTimer = null;
       if (mapProbeCanvas) {
         mapProbeCanvas.width = 0;
         mapProbeCanvas.height = 0;
@@ -6825,6 +6830,22 @@ return {detect,crop,anchors,percentageRegion};
         "Sharing stopped. Your session readings are saved.",
       );
       view.update();
+    }
+    function syncFaTimer() {
+      const shouldRun = !!(faTracking && stream && !session.state.paused && onFaFrame);
+      if (!shouldRun) {
+        if (faTimer !== null) timers.clearInterval(faTimer);
+        faTimer = null;
+      } else if (faTimer === null) {
+        faTimer = timers.setInterval(() => {
+          if (stream && !session.state.paused && video.readyState >= 2 && video.videoWidth)
+            onFaFrame(now());
+        }, FA_SCAN_INTERVAL_MS);
+      }
+    }
+    function setFaTracking(enabled) {
+      faTracking = !!enabled;
+      syncFaTimer();
     }
     async function captureFrame(force = false, forceMap = false, skipItems = false) {
       if (
@@ -7178,6 +7199,7 @@ return {detect,crop,anchors,percentageRegion};
             pollDropFeed,
             DROP_FEED_POLL_INTERVAL_MS,
           );
+        syncFaTimer();
         await captureFrame();
       } catch (error) {
         if (pending) stop();
@@ -7197,6 +7219,7 @@ return {detect,crop,anchors,percentageRegion};
       const paused = !session.state.paused;
       updateSession({ paused, running: !paused });
       invalidate();
+      syncFaTimer();
       view.status(
         "waiting",
         session.state.paused
@@ -7210,6 +7233,7 @@ return {detect,crop,anchors,percentageRegion};
       connect,
       stop,
       captureFrame,
+      setFaTracking,
       downloadCurrentFrame,
       togglePause,
       invalidate,
@@ -8222,6 +8246,7 @@ return {detect,crop,anchors,percentageRegion};
       storage,
       getCapture,
       onRejectedFrame = null,
+      video = null,
       now = Date.now,
     }) {
       const q = (id) => document.querySelector(id),
@@ -8243,7 +8268,9 @@ return {detect,crop,anchors,percentageRegion};
         lastCostSnapshotAt = Number.NEGATIVE_INFINITY,
         workerFailed = false,
         faAlert = null,
-        faAudio = null;
+        faAudio = null,
+        faProbeCanvas = null,
+        faProbeContext = null;
       try {
         const saved = JSON.parse(storage?.getItem(FA_ALERT_KEY) || "null");
         if (validFaAlert(saved)) faAlert = saved;
@@ -8292,24 +8319,23 @@ return {detect,crop,anchors,percentageRegion};
           lastSampleAt: null,
         };
         saveFaAlert();
+        getCapture()?.setFaTracking?.(true);
         render();
-        getCapture()?.captureFrame?.(true);
         return true;
       }
-      function updateFaReadiness(image, layout, t) {
-        if (!faAlert || faAlert.kind !== layout.kind) return;
-        const slot = layout.slots[faAlert.slot];
-        if (!slot) return;
-        const state = classifyFaReadiness(image, slot.box);
-        if (!state || (Number.isFinite(faAlert.lastSampleAt) && t <= faAlert.lastSampleAt)) return;
+      function observeFaState(state, kind, t) {
+        if (!faAlert || faAlert.kind !== kind || !state ||
+            (Number.isFinite(faAlert.lastSampleAt) && t <= faAlert.lastSampleAt)) return false;
         faAlert.lastSampleAt = t;
         if (faAlert.phase === "unknown") {
           faAlert.phase = state;
           saveFaAlert();
-          return;
+          render();
+          return true;
         }
+        let changed = false;
         if (state === faAlert.phase) {
-          faAlert.readyStreak = (faAlert.readyStreak || 0) + 1;
+          faAlert.readyStreak = 0;
           faAlert.notReadyStreak = 0;
         } else {
           faAlert.notReadyStreak = (faAlert.notReadyStreak || 0) + 1;
@@ -8321,7 +8347,37 @@ return {detect,crop,anchors,percentageRegion};
             faAlert.notReadyStreak = 0;
             saveFaAlert();
             if (becameReady) soundFaReady();
+            changed = true;
           }
+        }
+        if (changed) render();
+        return changed;
+      }
+      function sampleFaImage(image, t = now()) {
+        if (!faAlert || !live || faAlert.kind !== live.kind) return false;
+        const slot = live.slots[faAlert.slot];
+        return slot && observeFaState(classifyFaReadiness(image, slot.box), live.kind, t);
+      }
+      function sampleFaFrame(t = now()) {
+        if (!faAlert || !live || !video || video.readyState < 2 || !video.videoWidth || faAlert.kind !== live.kind)
+          return false;
+        const slot = live.slots[faAlert.slot];
+        if (!slot) return false;
+        try {
+          if (!faProbeCanvas) {
+            faProbeCanvas = document.createElement("canvas");
+            faProbeCanvas.width = faProbeCanvas.height = 48;
+            faProbeContext = faProbeCanvas.getContext("2d", { willReadFrequently: true });
+          }
+          faProbeContext.drawImage(video, slot.box.x, slot.box.y, slot.box.w, slot.box.h, 0, 0, 48, 48);
+          const image = faProbeContext.getImageData(0, 0, 48, 48);
+          return observeFaState(
+            classifyFaReadiness(image, { x: 0, y: 0, w: 48, h: 48 }),
+            live.kind,
+            t,
+          );
+        } catch {
+          return false;
         }
       }
       function getStore(kind) {
@@ -8509,6 +8565,7 @@ return {detect,crop,anchors,percentageRegion};
             if (faAlert?.kind === drawnKind && faAlert.slot === index) {
               faAlert = null;
               saveFaAlert();
+              getCapture()?.setFaTracking?.(false);
               render();
             } else configureFaSlot(index);
           });
@@ -8690,7 +8747,6 @@ return {detect,crop,anchors,percentageRegion};
           }
           live = last = found;
           fault = "";
-          updateFaReadiness(image, found, t);
           render();
           for (const s of found.slots) {
             const c = cards.get(s.index),
@@ -8789,6 +8845,8 @@ return {detect,crop,anchors,percentageRegion};
           return live;
         },
         configureFaSlot,
+        sampleFaFrame,
+        sampleFaImage,
         get faAlert() {
           return faAlert ? { ...faAlert } : null;
         },
@@ -8808,8 +8866,10 @@ return {detect,crop,anchors,percentageRegion};
         dispose() {
           disposed = true;
           restart();
+          getCapture()?.setFaTracking?.(false);
           faAudio?.close?.();
           faAudio = null;
+          faProbeCanvas = faProbeContext = null;
         },
       };
     }
@@ -8973,6 +9033,7 @@ return {detect,crop,anchors,percentageRegion};
         debugTools,
         debug,
         onFrame: items.process,
+        onFaFrame: items.sampleFaFrame,
         onNewSession: () => items.resetSession(),
         onInvalidate: items.invalidate,
         timers: {
@@ -8981,6 +9042,7 @@ return {detect,crop,anchors,percentageRegion};
           clearInterval: window.clearInterval.bind(window),
         },
       });
+      if (items.faAlert) capture.setFaTracking(true);
       const on = (id, fn) => q(id)?.addEventListener("click", fn);
       const controls = q(".floating-controls"),
         controlsToggleIcon = q("#controlsToggleIcon");
@@ -9306,7 +9368,7 @@ return {detect,crop,anchors,percentageRegion};
 <p>Assign potion types in the detected 8- or 12-slot panel. Leave skills and empty slots untracked.</p>
 <div class="items-controls"><label><input type="checkbox" id="trackItems" disabled> Track potion counts</label><label><input type="checkbox" id="faAlertSound" checked> Sound on FA ready</label><button class="btn" id="rescanItems">Rescan quickslots</button><button class="btn" id="resetItems">Reset potion usage</button></div>
 <p id="itemTrackingState" role="status" aria-live="polite">Keep the quickslots and bottom HUD visible.</p>
-<p id="faAlertHelp" class="subtle">Choose “Track FA slot” on the Final Attack quickslot once. Maple Track automatically detects its red not-ready and white ready states.</p>
+<p id="faAlertHelp" class="subtle">Choose “Track FA slot” once. Maple Track samples only that slot at 10 fps and detects its red not-ready and white ready states automatically.</p>
 <div class="quickslot-grid-wrap"><div class="quickslot-grid" id="quickslotGrid" aria-label="Detected quickslot assignments"></div></div>
 <p id="itemsEmpty">Share your game window to see its quickslots here.</p>
 <details class="item-help"><summary>How potion usage is tracked</summary><p>Counts update every 10 seconds. Decreases count as use; refills are tracked separately. Replacing or moving stacks can look like use, so reset after inventory changes. Rates need 30 seconds of valid readings and exclude pauses and long gaps. Unreadable counts keep the last value. The 8- and 12-slot layouts save separately; New session resets both.</p><p>Costs estimate items/hour × mesos/item. Defaults use <a href="https://meowdb.com/msclassic/npc-shops" target="_blank" rel="noopener noreferrer">NPC purchase prices</a>; edit a slot for your price or enter 0 for free items. Unknown prices stay blank. Combined HP/MP costs are split evenly.</p></details>

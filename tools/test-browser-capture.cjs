@@ -20,6 +20,7 @@ function fixture(
   });
   let captured = 0,
     status,
+    faSamples = 0,
     processedItems = 0,
     intervals = [],
     cleared = [],
@@ -84,6 +85,7 @@ function fixture(
     pickupTrackingEnabled,
     onNewSession,
     onFrame: async () => { processedItems++; },
+    onFaFrame: () => { faSamples++; },
     view: {
       update() {},
       status(kind, text) {
@@ -128,6 +130,9 @@ function fixture(
     },
     get processedItems() {
       return processedItems;
+    },
+    get faSamples() {
+      return faSamples;
     },
     get captured() {
       return captured;
@@ -174,6 +179,11 @@ function fixture(
   assert.deepEqual(f.mapProbeReads[1], { report: false, forceMap: true });
   assert.equal(f.processedItems, 1, "a map-change read skips unrelated quickslot OCR");
   assert.equal(f.dropReads.length, 0, "paused pickup tracking never schedules pickup OCR");
+  f.c.setFaTracking(true);
+  assert.equal(f.intervals[2].ms, 100, "FA tracking adds a dedicated 10Hz selected-slot probe");
+  f.intervals[2].fn();
+  assert.equal(f.faSamples, 1, "the high-rate timer invokes only the FA sampler");
+  f.c.setFaTracking(false);
   f.intervals[1].fn();
   await flush();
   assert.equal(f.captured, 2, "the probe does not continuously request OCR after a change");
@@ -185,7 +195,7 @@ function fixture(
   assert.ok(Number.isFinite(f.session.state.endAt), "stopping sharing records the session end time");
   assert.deepEqual(
     f.cleared.filter((id) => id !== null),
-    [1, 2],
+    [3, 1, 2],
     "stop clears the active scan timers",
   );
   const pickup = fixture(async () => stream, { pickupTrackingEnabled: true });

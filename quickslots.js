@@ -91,6 +91,7 @@
       storage,
       getCapture,
       onRejectedFrame = null,
+      video = null,
       now = Date.now,
     }) {
       const q = (id) => document.querySelector(id),
@@ -112,7 +113,9 @@
         lastCostSnapshotAt = Number.NEGATIVE_INFINITY,
         workerFailed = false,
         faAlert = null,
-        faAudio = null;
+        faAudio = null,
+        faProbeCanvas = null,
+        faProbeContext = null;
       try {
         const saved = JSON.parse(storage?.getItem(FA_ALERT_KEY) || "null");
         if (validFaAlert(saved)) faAlert = saved;
@@ -161,24 +164,23 @@
           lastSampleAt: null,
         };
         saveFaAlert();
+        getCapture()?.setFaTracking?.(true);
         render();
-        getCapture()?.captureFrame?.(true);
         return true;
       }
-      function updateFaReadiness(image, layout, t) {
-        if (!faAlert || faAlert.kind !== layout.kind) return;
-        const slot = layout.slots[faAlert.slot];
-        if (!slot) return;
-        const state = classifyFaReadiness(image, slot.box);
-        if (!state || (Number.isFinite(faAlert.lastSampleAt) && t <= faAlert.lastSampleAt)) return;
+      function observeFaState(state, kind, t) {
+        if (!faAlert || faAlert.kind !== kind || !state ||
+            (Number.isFinite(faAlert.lastSampleAt) && t <= faAlert.lastSampleAt)) return false;
         faAlert.lastSampleAt = t;
         if (faAlert.phase === "unknown") {
           faAlert.phase = state;
           saveFaAlert();
-          return;
+          render();
+          return true;
         }
+        let changed = false;
         if (state === faAlert.phase) {
-          faAlert.readyStreak = (faAlert.readyStreak || 0) + 1;
+          faAlert.readyStreak = 0;
           faAlert.notReadyStreak = 0;
         } else {
           faAlert.notReadyStreak = (faAlert.notReadyStreak || 0) + 1;
@@ -190,7 +192,37 @@
             faAlert.notReadyStreak = 0;
             saveFaAlert();
             if (becameReady) soundFaReady();
+            changed = true;
           }
+        }
+        if (changed) render();
+        return changed;
+      }
+      function sampleFaImage(image, t = now()) {
+        if (!faAlert || !live || faAlert.kind !== live.kind) return false;
+        const slot = live.slots[faAlert.slot];
+        return slot && observeFaState(classifyFaReadiness(image, slot.box), live.kind, t);
+      }
+      function sampleFaFrame(t = now()) {
+        if (!faAlert || !live || !video || video.readyState < 2 || !video.videoWidth || faAlert.kind !== live.kind)
+          return false;
+        const slot = live.slots[faAlert.slot];
+        if (!slot) return false;
+        try {
+          if (!faProbeCanvas) {
+            faProbeCanvas = document.createElement("canvas");
+            faProbeCanvas.width = faProbeCanvas.height = 48;
+            faProbeContext = faProbeCanvas.getContext("2d", { willReadFrequently: true });
+          }
+          faProbeContext.drawImage(video, slot.box.x, slot.box.y, slot.box.w, slot.box.h, 0, 0, 48, 48);
+          const image = faProbeContext.getImageData(0, 0, 48, 48);
+          return observeFaState(
+            classifyFaReadiness(image, { x: 0, y: 0, w: 48, h: 48 }),
+            live.kind,
+            t,
+          );
+        } catch {
+          return false;
         }
       }
       function getStore(kind) {
@@ -378,6 +410,7 @@
             if (faAlert?.kind === drawnKind && faAlert.slot === index) {
               faAlert = null;
               saveFaAlert();
+              getCapture()?.setFaTracking?.(false);
               render();
             } else configureFaSlot(index);
           });
@@ -559,7 +592,6 @@
           }
           live = last = found;
           fault = "";
-          updateFaReadiness(image, found, t);
           render();
           for (const s of found.slots) {
             const c = cards.get(s.index),
@@ -658,6 +690,8 @@
           return live;
         },
         configureFaSlot,
+        sampleFaFrame,
+        sampleFaImage,
         get faAlert() {
           return faAlert ? { ...faAlert } : null;
         },
@@ -677,8 +711,10 @@
         dispose() {
           disposed = true;
           restart();
+          getCapture()?.setFaTracking?.(false);
           faAudio?.close?.();
           faAudio = null;
+          faProbeCanvas = faProbeContext = null;
         },
       };
     }

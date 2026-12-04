@@ -408,15 +408,37 @@ assert.equal(Items.classifyFaReadiness(ambiguousEight, readinessLayout.slots[0].
     faUi = Items.mount({ ...dom(), storage: faStorage, getCapture: () => capture });
   await faUi.process(frame(eight), 1000);
   assert.equal(faUi.configureFaSlot(0), true);
-  await faUi.process(frame(notReadyEight), 2000);
+  assert.equal(faUi.sampleFaImage(notReadyEight, 2000), true);
   assert.equal(faUi.faAlert.phase, "not-ready", "First scan detects the red not-ready appearance automatically");
   assert.ok(faValues.get("maple-track-fa-ready-alert-v1"));
-  await faUi.process(frame(readyEight), 12000);
+  assert.equal(faUi.sampleFaImage(readyEight, 12000), false);
   assert.equal(faUi.faAlert.phase, "not-ready", "One changed scan does not trigger a noisy transition");
-  await faUi.process(frame(readyEight), 22000);
+  assert.equal(faUi.sampleFaImage(readyEight, 12100), true);
   assert.equal(faUi.faAlert.phase, "ready");
   assert.equal(faUi.faAlert.alerted, true, "Two white ready reads trigger the alert without manual calibration");
   faUi.dispose();
+  const probePixels = { ...notReadyEight, data: new Uint8ClampedArray(notReadyEight.data) },
+    probeDom = dom(probePixels),
+    probeVideo = probeDom.node("#sharePreview"),
+    probeUi = Items.mount({
+      ...probeDom,
+      video: probeVideo,
+      storage: { getItem: () => null, setItem() {} },
+      getCapture: () => capture,
+    });
+  Object.assign(probeVideo, {
+    readyState: 2,
+    videoWidth: eight.width,
+    videoHeight: eight.height,
+  });
+  await probeUi.process(frame(eight), 1000);
+  assert.equal(probeUi.configureFaSlot(0), true);
+  assert.equal(probeUi.sampleFaFrame(2000), true, "10Hz probe reads the selected slot crop");
+  probePixels.data.set(readyEight.data);
+  assert.equal(probeUi.sampleFaFrame(12000), false);
+  assert.equal(probeUi.sampleFaFrame(12100), true);
+  assert.equal(probeUi.faAlert.alerted, true, "slot-only crop triggers the alert after two ready reads");
+  probeUi.dispose();
   const a = Items.createStore({ storage, key: "profile-a" }),
     b = Items.createStore({ storage, key: "profile-b" });
   a.add("A", region, 1000, 1000, null, { slot: 0, potionType: "red" });
