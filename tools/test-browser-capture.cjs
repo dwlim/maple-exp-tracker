@@ -297,6 +297,12 @@ function fixture(
         focus() {},
         resizeTo() { throw Error("PiP size should remain user-controlled"); },
       };
+    Object.assign(d.node("#sharePreview"), {
+      videoWidth: 1280,
+      videoHeight: 720,
+    });
+    d.window.devicePixelRatio = 1;
+    d.window.screen = { availHeight: 900 };
     let requestArgs;
     d.window.documentPictureInPicture = {
       window: null,
@@ -315,7 +321,11 @@ function fixture(
       hudRegions: require("../hud-regions"),
     });
     await d.events.get("#alwaysOnTopCardBtn:click")();
-    assert.deepEqual(requestArgs, [], "PiP uses browser/user-selected sizing");
+    assert.deepEqual(
+      requestArgs,
+      [{ width: 280, height: 720 }],
+      "PiP starts at the captured game height and a narrow panel width",
+    );
     assert.equal(frame.src, "https://example.test/tracker/?stream=1&side=1");
     assert.equal(pipWindow.document.body.child, frame);
     app.dispose();
