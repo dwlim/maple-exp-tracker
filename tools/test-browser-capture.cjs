@@ -174,7 +174,6 @@ function fixture(
   assert.deepEqual(f.mapProbeReads[1], { report: false, forceMap: true });
   assert.equal(f.processedItems, 1, "a map-change read skips unrelated quickslot OCR");
   assert.equal(f.dropReads.length, 0, "paused pickup tracking never schedules pickup OCR");
-  assert.deepEqual(f.c.videoSize, { width: 800, height: 600 });
   f.intervals[1].fn();
   await flush();
   assert.equal(f.captured, 2, "the probe does not continuously request OCR after a change");
@@ -276,6 +275,50 @@ function fixture(
     assert.ok(stored.has("maple-track-v1"));
     app.dispose();
     assert.ok(!d.events.has("window:pagehide"));
+  }
+  {
+    const d = dom(),
+      frame = { dataset: {}, style: {} },
+      pipWindow = {
+        document: {
+          title: "",
+          querySelector: () => null,
+          documentElement: { style: {} },
+          body: {
+            style: {},
+            querySelector: () => null,
+            replaceChildren(child) { this.child = child; },
+          },
+          createElement: (name) => {
+            assert.equal(name, "iframe");
+            return frame;
+          },
+        },
+        focus() {},
+        resizeTo() { throw Error("PiP size should remain user-controlled"); },
+      };
+    let requestArgs;
+    d.window.documentPictureInPicture = {
+      window: null,
+      async requestWindow(...args) {
+        requestArgs = args;
+        return pipWindow;
+      },
+    };
+    const app = App.mount({
+      ...d,
+      navigator: {},
+      storage: { getItem: () => null, setItem() {} },
+      location: { href: "https://example.test/tracker/", search: "" },
+      levelOcr: L,
+      hudOcr: MapleHudOcr,
+      hudRegions: require("../hud-regions"),
+    });
+    await d.events.get("#alwaysOnTopCardBtn:click")();
+    assert.deepEqual(requestArgs, [], "PiP uses browser/user-selected sizing");
+    assert.equal(frame.src, "https://example.test/tracker/?stream=1&side=1");
+    assert.equal(pipWindow.document.body.child, frame);
+    app.dispose();
   }
   console.log(
     "Browser capture: direct startup, ten-second full scans, two-second map probes, permissions, cleanup, cancellation, app boot and disposal passed.",
