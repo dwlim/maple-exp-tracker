@@ -545,6 +545,33 @@ body.dashboard .quickslot-status {
   line-height: 1.5;
 }
 
+body.dashboard .quickslot-fa-button {
+  width: 100%;
+  margin-top: 9px;
+}
+
+body.dashboard .quickslot-fa-status {
+  min-height: 1.5em;
+  margin-top: 6px;
+  color: #64788a;
+  font-size: 10px;
+  line-height: 1.5;
+}
+
+body.dashboard .quickslot-card.quickslot-fa-selected {
+  border-color: #84a64c;
+}
+
+body.dashboard .quickslot-card.quickslot-fa-ready {
+  border-color: #4e9c3e;
+  box-shadow: 0 0 0 2px rgb(131 173 76 / 32%), 0 0 18px rgb(131 173 76 / 25%);
+}
+
+body.dashboard .quickslot-fa-ready .quickslot-fa-status {
+  color: #397235;
+  font-weight: 800;
+}
+
 body.dashboard .item-help {
   margin-top: 15px;
   color: #999aa4;

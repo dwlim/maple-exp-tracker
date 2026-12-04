@@ -672,6 +672,28 @@ body.debug .setup .panel-head:after {
   font-weight: 700;
   margin-top: 12px;
 }
+.quickslot-fa-button {
+  width: 100%;
+  margin-top: 9px;
+}
+.quickslot-fa-status {
+  min-height: 1.5em;
+  margin-top: 6px;
+  color: var(--muted);
+  font-size: 10px;
+  line-height: 1.5;
+}
+.quickslot-card.quickslot-fa-selected {
+  border-color: #83ad4c;
+}
+.quickslot-card.quickslot-fa-ready {
+  border-color: #4e9c3e;
+  box-shadow: 0 0 0 2px rgb(131 173 76 / 35%), 0 0 18px rgb(131 173 76 / 30%);
+}
+.quickslot-fa-ready .quickslot-fa-status {
+  color: #367530;
+  font-weight: 800;
+}
 .quickslot-usage,.quickslot-status {
   font-size: 10px;
   color: var(--muted);

@@ -328,9 +328,25 @@ for (const slot of freshQuantity.unreadableSlots) {
 const eight = packedFrame(cases.find((f) => f.name === "native-8-10")),
   twelve = packedFrame(cases.find((f) => f.expected === 12)),
   frame = (im) => ({ width: im.width, height: im.height, _pixels: im }),
+  readinessLayout = Layout.detect(eight),
+  readySignature = Items.readySignature(eight, readinessLayout.slots[0].box),
+  dimmedEight = { ...eight, data: new Uint8ClampedArray(eight.data) },
   d = dom(),
   capture = { stream: {} },
   ui = Items.mount({ ...d, storage, getCapture: () => capture });
+for (let y = readinessLayout.slots[0].box.y + readinessLayout.slots[0].box.h * 0.18;
+  y < readinessLayout.slots[0].box.y + readinessLayout.slots[0].box.h * 0.70; y++)
+  for (let x = readinessLayout.slots[0].box.x + readinessLayout.slots[0].box.w * 0.16;
+    x < readinessLayout.slots[0].box.x + readinessLayout.slots[0].box.w * 0.84; x++) {
+    const p = (Math.floor(y) * eight.width + Math.floor(x)) * 4;
+    for (let channel = 0; channel < 3; channel++)
+      dimmedEight.data[p + channel] = Math.round(dimmedEight.data[p + channel] * 0.38);
+  }
+assert.equal(Items.readyDistance(readySignature, Items.readySignature(eight, readinessLayout.slots[0].box)), 0);
+assert.ok(
+  Items.readyDistance(readySignature, Items.readySignature(dimmedEight, readinessLayout.slots[0].box)) >= Items.FA_NOT_READY_MATCH,
+  "A dimmed FA icon differs from its calibrated ready appearance",
+);
 (async () => {
   await ui.process(frame(eight), 1000);
   assert.equal(ui.layout.count, 8);
@@ -376,6 +392,26 @@ const eight = packedFrame(cases.find((f) => f.name === "native-8-10")),
   ui.resetSession();
   assert.equal(ui.store.state.items[0].used, 0);
   ui.dispose();
+  const faValues = new Map(),
+    faStorage = {
+      getItem: (key) => faValues.get(key) || null,
+      setItem: (key, value) => faValues.set(key, value),
+    },
+    faUi = Items.mount({ ...dom(), storage: faStorage, getCapture: () => capture });
+  await faUi.process(frame(eight), 1000);
+  assert.equal(faUi.configureFaSlot(0), true);
+  await faUi.process(frame(eight), 2000);
+  assert.equal(faUi.faAlert.phase, "ready");
+  assert.equal(faUi.faAlert.alerted, false, "Calibrating a ready icon does not alert immediately");
+  assert.ok(faValues.get("maple-track-fa-ready-alert-v1"));
+  await faUi.process(frame(dimmedEight), 12000);
+  await faUi.process(frame(dimmedEight), 22000);
+  assert.equal(faUi.faAlert.phase, "not-ready", "Two dim icon reads confirm FA is no longer ready");
+  await faUi.process(frame(eight), 32000);
+  await faUi.process(frame(eight), 42000);
+  assert.equal(faUi.faAlert.phase, "ready");
+  assert.equal(faUi.faAlert.alerted, true, "Returning to the calibrated icon triggers the ready alert");
+  faUi.dispose();
   const a = Items.createStore({ storage, key: "profile-a" }),
     b = Items.createStore({ storage, key: "profile-b" });
   a.add("A", region, 1000, 1000, null, { slot: 0, potionType: "red" });
@@ -581,7 +617,7 @@ const eight = packedFrame(cases.find((f) => f.name === "native-8-10")),
     "Actual worker imports the small-font decoder",
   );
   console.log(
-    "Quickslots: real 8/12-slot HUDs, empty-icon clearing, automatic quantities, potion assignments, separate saved layouts, usage/refills, cancellation, missing panels, worker imports and cached counts passed.",
+    "Quickslots: real 8/12-slot HUDs, FA ready-state calibration and transitions, empty-icon clearing, quantity tracking, potion assignments, refills, cancellation, worker imports and cached counts passed.",
   );
 })().catch((e) => {
   console.error(e);
