@@ -6749,7 +6749,7 @@ return {detect,crop,anchors,percentageRegion};
   }) {
     const PICKUP_TRACKING_ENABLED = pickupTrackingEnabled,
       FULL_SCAN_INTERVAL_MS = 10000,
-      FA_SCAN_INTERVAL_MS = 100,
+      FA_SCAN_INTERVAL_MS = 50,
       MAP_HEADER_POLL_INTERVAL_MS = 2000,
       DROP_FEED_POLL_INTERVAL_MS = 100,
       SESSION_IDLE_RESET_MS = 15 * 60 * 1000,
@@ -9391,7 +9391,7 @@ return {detect,crop,anchors,percentageRegion};
 <p>Assign potion types in the detected 8- or 12-slot panel. Leave skills and empty slots untracked.</p>
 <div class="items-controls"><label><input type="checkbox" id="trackItems" disabled> Track potion counts</label><label><input type="checkbox" id="faAlertSound" checked> Sound on FA ready</label><button class="btn" id="rescanItems">Rescan quickslots</button><button class="btn" id="resetItems">Reset potion usage</button></div>
 <p id="itemTrackingState" role="status" aria-live="polite">Keep the quickslots and bottom HUD visible.</p>
-<p id="faAlertHelp" class="subtle">Choose “Track FA slot” once. Maple Track samples only that slot at 10 fps and detects its red not-ready and white ready states automatically.</p>
+<p id="faAlertHelp" class="subtle">Choose “Track FA slot” once. Maple Track samples only that slot at 20 fps and detects its red not-ready and white ready states automatically.</p>
 <div class="quickslot-grid-wrap"><div class="quickslot-grid" id="quickslotGrid" aria-label="Detected quickslot assignments"></div></div>
 <p id="itemsEmpty">Share your game window to see its quickslots here.</p>
 <details class="item-help"><summary>How potion usage is tracked</summary><p>Counts update every 10 seconds. Decreases count as use; refills are tracked separately. Replacing or moving stacks can look like use, so reset after inventory changes. Rates need 30 seconds of valid readings and exclude pauses and long gaps. Unreadable counts keep the last value. The 8- and 12-slot layouts save separately; New session resets both.</p><p>Costs estimate items/hour × mesos/item. Defaults use <a href="https://meowdb.com/msclassic/npc-shops" target="_blank" rel="noopener noreferrer">NPC purchase prices</a>; edit a slot for your price or enter 0 for free items. Unknown prices stay blank. Combined HP/MP costs are split evenly.</p></details>

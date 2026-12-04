@@ -180,7 +180,7 @@ function fixture(
   assert.equal(f.processedItems, 1, "a map-change read skips unrelated quickslot OCR");
   assert.equal(f.dropReads.length, 0, "paused pickup tracking never schedules pickup OCR");
   f.c.setFaTracking(true);
-  assert.equal(f.intervals[2].ms, 100, "FA tracking adds a dedicated 10Hz selected-slot probe");
+  assert.equal(f.intervals[2].ms, 50, "FA tracking adds a dedicated 20Hz selected-slot probe");
   f.intervals[2].fn();
   assert.equal(f.faSamples, 1, "the high-rate timer invokes only the FA sampler");
   f.c.setFaTracking(false);
