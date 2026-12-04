@@ -157,15 +157,15 @@
           const oscillator = faAudio.createOscillator(),
             gain = faAudio.createGain(),
             start = faAudio.currentTime;
-          oscillator.type = "sine";
-          oscillator.frequency.setValueAtTime(880, start);
+          oscillator.type = "triangle";
+          oscillator.frequency.setValueAtTime(1180, start);
           gain.gain.setValueAtTime(0.0001, start);
-          gain.gain.exponentialRampToValueAtTime(0.18, start + 0.025);
-          gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.24);
+          gain.gain.exponentialRampToValueAtTime(0.18, start + 0.004);
+          gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.13);
           oscillator.connect(gain);
           gain.connect(faAudio.destination);
           oscillator.start(start);
-          oscillator.stop(start + 0.25);
+          oscillator.stop(start + 0.14);
           } catch {}
         };
         if (faAudio.state === "running") play();
