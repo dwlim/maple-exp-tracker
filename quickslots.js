@@ -34,42 +34,42 @@
       ["both", "HP + MP potion"],
       ["other", "Other consumable"],
     ].map(([value, label]) => ({ value, label }));
-    const FA_ALERT_KEY = "maple-track-fa-ready-alert-v1",
-      FA_READY_MATCH = 0.115,
-      FA_NOT_READY_MATCH = 0.17;
-    function readySignature(image, box) {
+    const FA_ALERT_KEY = "maple-track-fa-ready-alert-v1";
+    function classifyFaReadiness(image, box) {
       if (!image?.data || !box || image.width <= 0 || image.height <= 0)
         return null;
-      const columns = 6,
-        rows = 5,
+      const columns = 8,
+        rows = 6,
         x0 = box.x + box.w * 0.16,
         y0 = box.y + box.h * 0.18,
         w = box.w * 0.68,
         h = box.h * 0.52,
-        signature = [];
+        samples = { red: 0, white: 0, total: 0 };
       for (let row = 0; row < rows; row++)
         for (let col = 0; col < columns; col++) {
           const x = Math.max(0, Math.min(image.width - 1, Math.floor(x0 + w * (col + 0.5) / columns))),
             y = Math.max(0, Math.min(image.height - 1, Math.floor(y0 + h * (row + 0.5) / rows))),
-            p = (y * image.width + x) * 4;
-          signature.push(image.data[p] / 255, image.data[p + 1] / 255, image.data[p + 2] / 255);
+            p = (y * image.width + x) * 4,
+            r = image.data[p],
+            g = image.data[p + 1],
+            b = image.data[p + 2],
+            min = Math.min(r, g, b),
+            max = Math.max(r, g, b);
+          samples.total++;
+          if (r >= 100 && r > g * 1.23 && r > b * 1.18) samples.red++;
+          if (min >= 160 && max - min <= 55) samples.white++;
         }
-      return signature;
-    }
-    function readyDistance(a, b) {
-      if (!Array.isArray(a) || a.length !== 90 || !Array.isArray(b) || b.length !== 90)
-        return Number.POSITIVE_INFINITY;
-      let total = 0;
-      for (let i = 0; i < a.length; i++) total += Math.abs(a[i] - b[i]);
-      return total / a.length;
+      const redRatio = samples.red / samples.total,
+        whiteRatio = samples.white / samples.total;
+      if (redRatio >= 0.5 && whiteRatio <= 0.15) return "not-ready";
+      if (whiteRatio >= 0.4 && redRatio <= 0.3) return "ready";
+      return null;
     }
     function validFaAlert(value) {
       return value &&
         (value.kind === "4x2" || value.kind === "4x3") &&
         Number.isInteger(value.slot) && value.slot >= 0 && value.slot < (value.kind === "4x2" ? 8 : 12) &&
-        Array.isArray(value.readySignature) && value.readySignature.length === 90 &&
-        value.readySignature.every((v) => Number.isFinite(v) && v >= 0 && v <= 1) &&
-        (value.phase === "ready" || value.phase === "not-ready");
+        (value.phase === "unknown" || value.phase === "ready" || value.phase === "not-ready");
     }
     function hashCrop(image, box) {
       const x = Math.max(0, Math.floor(box.x)),
@@ -111,7 +111,6 @@
         serial = 0,
         lastCostSnapshotAt = Number.NEGATIVE_INFINITY,
         workerFailed = false,
-        pendingFaCalibration = null,
         faAlert = null,
         faAudio = null;
       try {
@@ -148,69 +147,49 @@
           oscillator.stop(start + 0.25);
         } catch {}
       }
-      function calibrateFaSlot(index) {
+      function configureFaSlot(index) {
         if (!live || !Number.isInteger(index) || index < 0 || index >= live.count)
           return false;
         unlockFaAudio();
-        pendingFaCalibration = { kind: live.kind, slot: index };
-        const card = cards.get(index);
-        if (card) card.faStatus.textContent = "Keep FA ready; calibrating on the next capture…";
+        faAlert = {
+          kind: live.kind,
+          slot: index,
+          phase: "unknown",
+          alerted: false,
+          readyStreak: 0,
+          notReadyStreak: 0,
+          lastSampleAt: null,
+        };
+        saveFaAlert();
         render();
         getCapture()?.captureFrame?.(true);
         return true;
       }
       function updateFaReadiness(image, layout, t) {
-        if (pendingFaCalibration?.kind === layout.kind) {
-          const slot = layout.slots[pendingFaCalibration.slot],
-            signature = slot && !Icon.clearlyEmpty(image, slot.box)
-              ? readySignature(image, slot.box)
-              : null;
-          if (signature) {
-            faAlert = {
-              kind: layout.kind,
-              slot: pendingFaCalibration.slot,
-              readySignature: signature,
-              phase: "ready",
-              alerted: false,
-              readyStreak: 0,
-              notReadyStreak: 0,
-              lastSampleAt: t,
-            };
-            pendingFaCalibration = null;
-            saveFaAlert();
-          } else {
-            const index = pendingFaCalibration.slot;
-            pendingFaCalibration = null;
-            render();
-            const card = cards.get(index);
-            if (card) card.faStatus.textContent = "FA icon not visible; keep it on screen and retry.";
-          }
-        }
         if (!faAlert || faAlert.kind !== layout.kind) return;
         const slot = layout.slots[faAlert.slot];
         if (!slot) return;
-        const signature = readySignature(image, slot.box);
-        if (!signature || (Number.isFinite(faAlert.lastSampleAt) && t <= faAlert.lastSampleAt)) return;
+        const state = classifyFaReadiness(image, slot.box);
+        if (!state || (Number.isFinite(faAlert.lastSampleAt) && t <= faAlert.lastSampleAt)) return;
         faAlert.lastSampleAt = t;
-        const distance = readyDistance(signature, faAlert.readySignature);
-        if (distance <= FA_READY_MATCH) {
+        if (faAlert.phase === "unknown") {
+          faAlert.phase = state;
+          saveFaAlert();
+          return;
+        }
+        if (state === faAlert.phase) {
           faAlert.readyStreak = (faAlert.readyStreak || 0) + 1;
           faAlert.notReadyStreak = 0;
-          if (faAlert.phase === "not-ready" && faAlert.readyStreak >= 2) {
-            faAlert.phase = "ready";
-            faAlert.alerted = true;
-            faAlert.readyStreak = 0;
-            saveFaAlert();
-            soundFaReady();
-          }
-        } else if (distance >= FA_NOT_READY_MATCH) {
+        } else {
           faAlert.notReadyStreak = (faAlert.notReadyStreak || 0) + 1;
           faAlert.readyStreak = 0;
-          if (faAlert.phase === "ready" && faAlert.notReadyStreak >= 2) {
-            faAlert.phase = "not-ready";
-            faAlert.alerted = false;
+          if (faAlert.notReadyStreak >= 2) {
+            const becameReady = state === "ready";
+            faAlert.phase = state;
+            faAlert.alerted = becameReady;
             faAlert.notReadyStreak = 0;
             saveFaAlert();
+            if (becameReady) soundFaReady();
           }
         }
       }
@@ -396,11 +375,11 @@
           faButton.type = "button";
           faButton.className = "btn quickslot-fa-button";
           faButton.addEventListener("click", () => {
-            if (faAlert?.kind === drawnKind && faAlert.slot === index && !pendingFaCalibration) {
+            if (faAlert?.kind === drawnKind && faAlert.slot === index) {
               faAlert = null;
               saveFaAlert();
               render();
-            } else calibrateFaSlot(index);
+            } else configureFaSlot(index);
           });
           card.appendChild(faButton);
           const faStatus = document.createElement("div");
@@ -503,19 +482,18 @@
                   ? "Waiting for a fresh count"
                   : item.status
                 : item.status;
-          const isFa = faAlert?.kind === displayed.kind && faAlert.slot === index,
-            calibratingFa = pendingFaCalibration?.kind === displayed.kind && pendingFaCalibration.slot === index;
-          c.faButton.textContent = isFa ? "Clear FA alert" : "Calibrate FA ready";
-          c.faButton.disabled = !live || (pendingFaCalibration !== null && !calibratingFa);
-          c.faStatus.textContent = calibratingFa
-            ? "Keep FA in its ready state; waiting for a frame…"
-            : !isFa
+          const isFa = faAlert?.kind === displayed.kind && faAlert.slot === index;
+          c.faButton.textContent = isFa ? "Stop FA alert" : "Track FA slot";
+          c.faButton.disabled = !live;
+          c.faStatus.textContent = !isFa
               ? "FA ready alert off"
+              : faAlert.phase === "unknown"
+                ? "Detecting FA state…"
+                : faAlert.phase === "ready" && !faAlert.alerted
+                  ? "FA ready · monitoring"
               : faAlert.phase === "not-ready"
                 ? "FA not ready · waiting for ready state"
-                : faAlert.alerted
-                  ? "FINAL ATTACK READY!"
-                  : "Ready appearance saved · waiting for use";
+                : "FINAL ATTACK READY!";
           c.card.classList.toggle("quickslot-fa-ready", isFa && !!faAlert.alerted);
           c.card.classList.toggle("quickslot-fa-selected", isFa);
         }
@@ -679,7 +657,7 @@
         get layout() {
           return live;
         },
-        configureFaSlot: calibrateFaSlot,
+        configureFaSlot,
         get faAlert() {
           return faAlert ? { ...faAlert } : null;
         },
@@ -709,10 +687,7 @@
       createStore: Session.create,
       validRegion: Session.validRegion,
       POTIONS,
-      readySignature,
-      readyDistance,
-      FA_READY_MATCH,
-      FA_NOT_READY_MATCH,
+      classifyFaReadiness,
     };
   },
 );

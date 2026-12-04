@@ -329,24 +329,32 @@ const eight = packedFrame(cases.find((f) => f.name === "native-8-10")),
   twelve = packedFrame(cases.find((f) => f.expected === 12)),
   frame = (im) => ({ width: im.width, height: im.height, _pixels: im }),
   readinessLayout = Layout.detect(eight),
-  readySignature = Items.readySignature(eight, readinessLayout.slots[0].box),
-  dimmedEight = { ...eight, data: new Uint8ClampedArray(eight.data) },
   d = dom(),
   capture = { stream: {} },
   ui = Items.mount({ ...d, storage, getCapture: () => capture });
-for (let y = readinessLayout.slots[0].box.y + readinessLayout.slots[0].box.h * 0.18;
-  y < readinessLayout.slots[0].box.y + readinessLayout.slots[0].box.h * 0.70; y++)
-  for (let x = readinessLayout.slots[0].box.x + readinessLayout.slots[0].box.w * 0.16;
-    x < readinessLayout.slots[0].box.x + readinessLayout.slots[0].box.w * 0.84; x++) {
-    const p = (Math.floor(y) * eight.width + Math.floor(x)) * 4;
-    for (let channel = 0; channel < 3; channel++)
-      dimmedEight.data[p + channel] = Math.round(dimmedEight.data[p + channel] * 0.38);
-  }
-assert.equal(Items.readyDistance(readySignature, Items.readySignature(eight, readinessLayout.slots[0].box)), 0);
-assert.ok(
-  Items.readyDistance(readySignature, Items.readySignature(dimmedEight, readinessLayout.slots[0].box)) >= Items.FA_NOT_READY_MATCH,
-  "A dimmed FA icon differs from its calibrated ready appearance",
-);
+function faStateFrame(color) {
+  const image = { ...eight, data: new Uint8ClampedArray(eight.data) },
+    box = readinessLayout.slots[0].box,
+    x0 = Math.floor(box.x + box.w * 0.16),
+    x1 = Math.ceil(box.x + box.w * 0.84),
+    y0 = Math.floor(box.y + box.h * 0.18),
+    y1 = Math.ceil(box.y + box.h * 0.70);
+  for (let y = y0; y < y1; y++)
+    for (let x = x0; x < x1; x++) {
+      const p = (y * image.width + x) * 4;
+      image.data[p] = color[0];
+      image.data[p + 1] = color[1];
+      image.data[p + 2] = color[2];
+      image.data[p + 3] = 255;
+    }
+  return image;
+}
+const notReadyEight = faStateFrame([210, 35, 35]),
+  readyEight = faStateFrame([230, 230, 230]),
+  ambiguousEight = faStateFrame([25, 25, 25]);
+assert.equal(Items.classifyFaReadiness(notReadyEight, readinessLayout.slots[0].box), "not-ready");
+assert.equal(Items.classifyFaReadiness(readyEight, readinessLayout.slots[0].box), "ready");
+assert.equal(Items.classifyFaReadiness(ambiguousEight, readinessLayout.slots[0].box), null);
 (async () => {
   await ui.process(frame(eight), 1000);
   assert.equal(ui.layout.count, 8);
@@ -400,17 +408,14 @@ assert.ok(
     faUi = Items.mount({ ...dom(), storage: faStorage, getCapture: () => capture });
   await faUi.process(frame(eight), 1000);
   assert.equal(faUi.configureFaSlot(0), true);
-  await faUi.process(frame(eight), 2000);
-  assert.equal(faUi.faAlert.phase, "ready");
-  assert.equal(faUi.faAlert.alerted, false, "Calibrating a ready icon does not alert immediately");
+  await faUi.process(frame(notReadyEight), 2000);
+  assert.equal(faUi.faAlert.phase, "not-ready", "First scan detects the red not-ready appearance automatically");
   assert.ok(faValues.get("maple-track-fa-ready-alert-v1"));
-  await faUi.process(frame(dimmedEight), 12000);
-  await faUi.process(frame(dimmedEight), 22000);
-  assert.equal(faUi.faAlert.phase, "not-ready", "Two dim icon reads confirm FA is no longer ready");
-  await faUi.process(frame(eight), 32000);
-  await faUi.process(frame(eight), 42000);
+  await faUi.process(frame(readyEight), 12000);
+  assert.equal(faUi.faAlert.phase, "not-ready", "One changed scan does not trigger a noisy transition");
+  await faUi.process(frame(readyEight), 22000);
   assert.equal(faUi.faAlert.phase, "ready");
-  assert.equal(faUi.faAlert.alerted, true, "Returning to the calibrated icon triggers the ready alert");
+  assert.equal(faUi.faAlert.alerted, true, "Two white ready reads trigger the alert without manual calibration");
   faUi.dispose();
   const a = Items.createStore({ storage, key: "profile-a" }),
     b = Items.createStore({ storage, key: "profile-b" });
@@ -617,7 +622,7 @@ assert.ok(
     "Actual worker imports the small-font decoder",
   );
   console.log(
-    "Quickslots: real 8/12-slot HUDs, FA ready-state calibration and transitions, empty-icon clearing, quantity tracking, potion assignments, refills, cancellation, worker imports and cached counts passed.",
+    "Quickslots: real 8/12-slot HUDs, automatic FA red/white readiness detection and transitions, empty-icon clearing, quantity tracking, potion assignments, refills, cancellation, worker imports and cached counts passed.",
   );
 })().catch((e) => {
   console.error(e);
