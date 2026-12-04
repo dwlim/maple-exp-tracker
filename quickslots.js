@@ -114,6 +114,7 @@
         workerFailed = false,
         faAlert = null,
         faAudio = null,
+        faAudioResume = null,
         faProbeCanvas = null,
         faProbeContext = null;
       try {
@@ -130,12 +131,29 @@
         try {
           const Audio = window?.AudioContext || window?.webkitAudioContext;
           if (Audio && !faAudio) faAudio = new Audio();
-          if (faAudio?.state === "suspended") faAudio.resume?.();
+          resumeFaAudio();
         } catch {}
       }
+      function resumeFaAudio() {
+        if (!faAudio) return Promise.resolve(false);
+        if (faAudio.state === "running") return Promise.resolve(true);
+        if (!faAudioResume) {
+          try {
+            faAudioResume = Promise.resolve(faAudio.resume?.())
+              .then(() => faAudio?.state === "running")
+              .catch(() => false)
+              .finally(() => { faAudioResume = null; });
+          } catch {
+            faAudioResume = Promise.resolve(false);
+          }
+        }
+        return faAudioResume;
+      }
       function soundFaReady() {
-        if (!q("#faAlertSound")?.checked || !faAudio || faAudio.state !== "running") return;
-        try {
+        if (!q("#faAlertSound")?.checked || !faAudio) return;
+        const play = () => {
+          if (!q("#faAlertSound")?.checked || !faAudio || faAudio.state !== "running") return;
+          try {
           const oscillator = faAudio.createOscillator(),
             gain = faAudio.createGain(),
             start = faAudio.currentTime;
@@ -148,7 +166,10 @@
           gain.connect(faAudio.destination);
           oscillator.start(start);
           oscillator.stop(start + 0.25);
-        } catch {}
+          } catch {}
+        };
+        if (faAudio.state === "running") play();
+        else void resumeFaAudio().then((ready) => { if (ready) play(); });
       }
       function configureFaSlot(index) {
         if (!live || !Number.isInteger(index) || index < 0 || index >= live.count)
@@ -174,7 +195,9 @@
         faAlert.lastSampleAt = t;
         if (faAlert.phase === "unknown") {
           faAlert.phase = state;
+          faAlert.alerted = state === "ready";
           saveFaAlert();
+          if (faAlert.alerted) soundFaReady();
           render();
           return true;
         }

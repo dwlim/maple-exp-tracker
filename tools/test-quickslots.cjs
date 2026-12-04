@@ -401,11 +401,30 @@ assert.equal(Items.classifyFaReadiness(ambiguousEight, readinessLayout.slots[0].
   assert.equal(ui.store.state.items[0].used, 0);
   ui.dispose();
   const faValues = new Map(),
-    faStorage = {
+    faDom = dom(),
+    faSounds = [],
+    faValuesStorage = {
       getItem: (key) => faValues.get(key) || null,
       setItem: (key, value) => faValues.set(key, value),
-    },
-    faUi = Items.mount({ ...dom(), storage: faStorage, getCapture: () => capture });
+    };
+  faDom.window.AudioContext = class {
+    state = "suspended";
+    currentTime = 0;
+    destination = {};
+    resume() { this.state = "running"; return Promise.resolve(); }
+    createOscillator() {
+      return {
+        frequency: { setValueAtTime() {} },
+        connect() {},
+        start() { faSounds.push("ready"); },
+        stop() {},
+      };
+    }
+    createGain() {
+      return { gain: { setValueAtTime() {}, exponentialRampToValueAtTime() {} }, connect() {} };
+    }
+  };
+  const faUi = Items.mount({ ...faDom, storage: faValuesStorage, getCapture: () => capture });
   await faUi.process(frame(eight), 1000);
   assert.equal(faUi.configureFaSlot(0), true);
   assert.equal(faUi.sampleFaImage(notReadyEight, 2000), true);
@@ -416,6 +435,7 @@ assert.equal(Items.classifyFaReadiness(ambiguousEight, readinessLayout.slots[0].
   assert.equal(faUi.sampleFaImage(readyEight, 12100), true);
   assert.equal(faUi.faAlert.phase, "ready");
   assert.equal(faUi.faAlert.alerted, true, "Two white ready reads trigger the alert without manual calibration");
+  assert.equal(faSounds.length, 1, "The ready transition plays one sound after audio unlock");
   faUi.dispose();
   const probePixels = { ...notReadyEight, data: new Uint8ClampedArray(notReadyEight.data) },
     probeDom = dom(probePixels),
