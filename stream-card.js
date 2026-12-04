@@ -186,6 +186,8 @@
     document.title = "Maple Track · Stream card";
     document.body.classList.remove("dashboard");
     document.body.classList.add("stream-card");
+    const sidePanel = new URLSearchParams(window.location?.search || "").get("side") === "1";
+    document.body.classList.toggle("stream-side-panel", sidePanel);
     document.querySelector(".app").innerHTML = `
       <div class="stream-card-viewport">
       <div class="stream-card-stage">
@@ -220,8 +222,8 @@
       </section>
       </div>
       </div>`;
-    const stageWidth = 357,
-      stageHeight = 410,
+    const stageWidth = sidePanel ? 280 : 357,
+      stageHeight = sidePanel ? 0 : 410,
       stage = document.querySelector(".stream-card-stage"),
       hostWindow = window.parent && window.parent !== window ? window.parent : window,
       fitStage = () => {
@@ -229,8 +231,16 @@
         // Fit against the containing PiP window and place the stage in that viewport.
         const hostDocument = hostWindow.document,
           width = hostDocument?.documentElement?.clientWidth || hostWindow.innerWidth || window.innerWidth,
-          height = hostDocument?.documentElement?.clientHeight || hostWindow.innerHeight || window.innerHeight,
-          scale = Math.max(0.1, Math.min(width / stageWidth, height / stageHeight));
+          height = hostDocument?.documentElement?.clientHeight || hostWindow.innerHeight || window.innerHeight;
+        if (sidePanel) {
+          stage.style.left = "0px";
+          stage.style.top = "0px";
+          stage.style.width = `${width}px`;
+          stage.style.height = `${height}px`;
+          stage.style.transform = "none";
+          return;
+        }
+        const scale = Math.max(0.1, Math.min(width / stageWidth, height / stageHeight));
         stage.style.left = `${Math.max(0, (width - stageWidth * scale) / 2)}px`;
         stage.style.top = `${Math.max(0, (height - stageHeight * scale) / 2)}px`;
         stage.style.transform = `scale(${scale})`;

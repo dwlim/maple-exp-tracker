@@ -21,7 +21,7 @@ body.stream-card .app {
   padding: 0;
   place-items: center;
   overflow: hidden;
-  background: transparent;
+  background: #dce5ed;
 }
 
 body.stream-card .stream-card-viewport {
@@ -30,7 +30,7 @@ body.stream-card .stream-card-viewport {
   height: 100%;
   place-items: center;
   overflow: hidden;
-  background: transparent;
+  background: #dce5ed;
 }
 
 body.stream-card .stream-card-stage {
@@ -290,4 +290,87 @@ body.stream-card .stream-chart svg path:not(#cardGraph) {
 
 body.stream-card .stream-chart svg #cardGraph {
   stroke: #6d9e3b;
+}
+
+/* The always-on-top version is a narrow, full-height companion panel. */
+body.stream-side-panel .stream-card-stage {
+  width: 280px;
+  height: 100vh;
+}
+
+body.stream-side-panel .stream-panel {
+  display: flex;
+  flex-direction: column;
+  padding: 0 8px 8px;
+}
+
+body.stream-side-panel .stream-panel header {
+  flex: 0 0 auto;
+}
+
+body.stream-side-panel .stream-values {
+  flex: 0 0 auto;
+  gap: 4px;
+  padding: 7px;
+}
+
+body.stream-side-panel .stream-values strong {
+  font-size: 30px;
+}
+
+body.stream-side-panel .stream-values > div:last-child strong {
+  font-size: 20px;
+}
+
+body.stream-side-panel .stream-progress,
+body.stream-side-panel .stream-panel footer,
+body.stream-side-panel .stream-map-name,
+body.stream-side-panel .stream-metric-heading,
+body.stream-side-panel .stream-metrics-line {
+  flex: 0 0 auto;
+}
+
+body.stream-side-panel .stream-map-name {
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+body.stream-side-panel .stream-metrics-line {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 4px;
+}
+
+body.stream-side-panel .stream-metrics-line > div {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding: 7px;
+}
+
+body.stream-side-panel .stream-metrics-line span {
+  font-size: 9px;
+}
+
+body.stream-side-panel .stream-metrics-line strong {
+  margin-top: 0;
+  font-size: 13px;
+}
+
+body.stream-side-panel .stream-chart {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 120px;
+  margin-top: 8px;
+}
+
+body.stream-side-panel .stream-chart svg {
+  flex: 1 1 auto;
+  min-height: 80px;
+  height: auto;
+}
+
+body.stream-side-panel .stream-chart > span {
+  flex: 0 0 auto;
 }

@@ -490,6 +490,11 @@
       get stream() {
         return stream;
       },
+      get videoSize() {
+        return video.videoWidth > 0 && video.videoHeight > 0
+          ? { width: video.videoWidth, height: video.videoHeight }
+          : null;
+      },
       get generation() {
         return generation;
       },

@@ -174,6 +174,7 @@ function fixture(
   assert.deepEqual(f.mapProbeReads[1], { report: false, forceMap: true });
   assert.equal(f.processedItems, 1, "a map-change read skips unrelated quickslot OCR");
   assert.equal(f.dropReads.length, 0, "paused pickup tracking never schedules pickup OCR");
+  assert.deepEqual(f.c.videoSize, { width: 800, height: 600 });
   f.intervals[1].fn();
   await flush();
   assert.equal(f.captured, 2, "the probe does not continuously request OCR after a change");

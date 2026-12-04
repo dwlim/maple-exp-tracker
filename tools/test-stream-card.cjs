@@ -262,7 +262,11 @@ const q = (id) => {
       classList: {
         add(name) { if (id === "body") bodyClasses.add(name); },
         remove(name) { if (id === "body") bodyClasses.delete(name); },
-        toggle() {},
+        toggle(name, force) {
+          if (id !== "body") return;
+          if (force) bodyClasses.add(name);
+          else bodyClasses.delete(name);
+        },
       },
       innerHTML: "",
     });
@@ -275,6 +279,9 @@ const storage = {
   },
 };
 const win = {
+  innerWidth: 280,
+  innerHeight: 600,
+  location: { search: "?stream=1&side=1" },
   addEventListener: (name, fn) => events.set(name, fn),
   removeEventListener: (name) => events.delete(name),
   setInterval(fn, ms) {
@@ -288,7 +295,7 @@ const win = {
 const context = {
   document: { querySelector: q, body: q("body") },
   window: win,
-  location: { search: "?stream=1" },
+  location: { search: "?stream=1&side=1" },
   URLSearchParams,
   localStorage: storage,
   MapleStreamCard: C,
@@ -310,7 +317,7 @@ require("../app").mount({
   location: context.location,
   navigator: context.navigator,
 });
-assert.deepEqual([...bodyClasses], ["stream-card"]);
+assert.deepEqual([...bodyClasses].sort(), ["stream-card", "stream-side-panel"].sort());
 assert.equal(writes, 0);
 assert.equal(q("#cardLevel").textContent, "32");
 assert.equal(q("#cardStatus")["aria-label"], "Tracker online");
@@ -329,6 +336,8 @@ assert.match(q(".app").innerHTML, /MESO CHANGE \/ HR/);
 assert.doesNotMatch(q(".app").innerHTML, /POTION SPENT/);
 assert.doesNotMatch(q(".app").innerHTML, /HP\+MP/);
 assert.match(q(".app").innerHTML, /CURRENT MAP RATES/);
+assert.equal(q(".stream-card-stage").style.width, "280px");
+assert.equal(q(".stream-card-stage").style.height, "600px");
 assert.match(fs.readFileSync("dashboard.js", "utf8"), /#netProfit/);
 stored = JSON.stringify({
   ...state,

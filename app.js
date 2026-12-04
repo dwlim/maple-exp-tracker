@@ -220,11 +220,29 @@
         }
 
         try {
+          const size = capture.videoSize,
+            screenHeight = window.screen?.availHeight || window.innerHeight || 800,
+            scale = Number.isFinite(window.devicePixelRatio) && window.devicePixelRatio > 0
+              ? window.devicePixelRatio
+              : 1,
+            panelWidth = 280,
+            panelHeight = Math.max(
+              320,
+              Math.min(
+                size?.height ? Math.round(size.height / scale) : Math.round(screenHeight * 0.76),
+                Math.max(320, screenHeight - 64),
+              ),
+            );
           const pipWindow = pictureInPicture.window?.document
             ? pictureInPicture.window
-            : await pictureInPicture.requestWindow({ width: 360, height: 410 });
+            : await pictureInPicture.requestWindow({
+                width: panelWidth,
+                height: panelHeight,
+              });
+          if (pipWindow.resizeTo)
+            pipWindow.resizeTo(panelWidth, panelHeight);
           const cardUrl = new URL(location.href);
-          cardUrl.search = "?stream=1";
+          cardUrl.search = "?stream=1&side=1";
 
           pipWindow.document.title = "Maple Track · Always on top";
           pipWindow.document.documentElement.style.cssText =
