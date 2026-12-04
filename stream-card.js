@@ -186,8 +186,11 @@
     document.title = "Maple Track · Stream card";
     document.body.classList.remove("dashboard");
     document.body.classList.add("stream-card");
-    const sidePanel = new URLSearchParams(window.location?.search || "").get("side") === "1";
-    document.body.classList.toggle("stream-side-panel", sidePanel);
+    const params = new URLSearchParams(window.location?.search || ""),
+      bottomPanel = params.get("bottom") === "1" || params.get("side") === "1",
+      stageWidth = bottomPanel ? 800 : 357,
+      stageHeight = bottomPanel ? 260 : 410;
+    document.body.classList.toggle("stream-bottom-panel", bottomPanel);
     document.querySelector(".app").innerHTML = `
       <div class="stream-card-viewport">
       <div class="stream-card-stage">
@@ -222,9 +225,7 @@
       </section>
       </div>
       </div>`;
-    const stageWidth = sidePanel ? 280 : 357,
-      stageHeight = sidePanel ? 0 : 410,
-      stage = document.querySelector(".stream-card-stage"),
+    const stage = document.querySelector(".stream-card-stage"),
       hostWindow = window.parent && window.parent !== window ? window.parent : window,
       fitStage = () => {
         // A PiP iframe can have a layout viewport wider than its visible window.
@@ -232,17 +233,13 @@
         const hostDocument = hostWindow.document,
           width = hostDocument?.documentElement?.clientWidth || hostWindow.innerWidth || window.innerWidth,
           height = hostDocument?.documentElement?.clientHeight || hostWindow.innerHeight || window.innerHeight;
-        if (sidePanel) {
-          stage.style.left = "0px";
-          stage.style.top = "0px";
-          stage.style.width = `${width}px`;
-          stage.style.height = `${height}px`;
-          stage.style.transform = "none";
-          return;
-        }
         const scale = Math.max(0.1, Math.min(width / stageWidth, height / stageHeight));
         stage.style.left = `${Math.max(0, (width - stageWidth * scale) / 2)}px`;
-        stage.style.top = `${Math.max(0, (height - stageHeight * scale) / 2)}px`;
+        stage.style.top = `${bottomPanel
+          ? Math.max(0, height - stageHeight * scale)
+          : Math.max(0, (height - stageHeight * scale) / 2)}px`;
+        stage.style.width = `${stageWidth}px`;
+        stage.style.height = `${stageHeight}px`;
         stage.style.transform = `scale(${scale})`;
       };
     window.addEventListener("resize", fitStage);

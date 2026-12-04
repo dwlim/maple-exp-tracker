@@ -292,85 +292,83 @@ body.stream-card .stream-chart svg #cardGraph {
   stroke: #6d9e3b;
 }
 
-/* The always-on-top version is a narrow, full-height companion panel. */
-body.stream-side-panel .stream-card-stage {
-  width: 280px;
-  height: 100vh;
+/* The always-on-top card becomes a compact horizontal HUD strip. */
+body.stream-bottom-panel .stream-card-stage {
+  width: 800px;
+  height: 260px;
 }
 
-body.stream-side-panel .stream-panel {
+body.stream-bottom-panel .stream-panel {
   display: flex;
   flex-direction: column;
-  padding: 0 8px 8px;
+  padding: 0 10px 6px;
 }
 
-body.stream-side-panel .stream-panel header {
+body.stream-bottom-panel .stream-panel header {
   flex: 0 0 auto;
+  min-height: 28px;
+  margin: 0 -10px 6px;
+  padding: 5px 10px;
 }
 
-body.stream-side-panel .stream-values {
+body.stream-bottom-panel .stream-values {
   flex: 0 0 auto;
-  gap: 4px;
-  padding: 7px;
+  gap: 8px;
+  padding: 5px 8px;
 }
 
-body.stream-side-panel .stream-values strong {
+body.stream-bottom-panel .stream-values strong {
+  margin-top: 2px;
   font-size: 30px;
 }
 
-body.stream-side-panel .stream-values > div:last-child strong {
-  font-size: 20px;
+body.stream-bottom-panel .stream-values > div:last-child strong {
+  font-size: 25px;
 }
 
-body.stream-side-panel .stream-progress,
-body.stream-side-panel .stream-panel footer,
-body.stream-side-panel .stream-map-name,
-body.stream-side-panel .stream-metric-heading,
-body.stream-side-panel .stream-metrics-line {
+body.stream-bottom-panel .stream-progress,
+body.stream-bottom-panel .stream-panel footer,
+body.stream-bottom-panel .stream-map-name,
+body.stream-bottom-panel .stream-metric-heading,
+body.stream-bottom-panel .stream-metrics-line {
   flex: 0 0 auto;
 }
 
-body.stream-side-panel .stream-map-name {
-  line-height: 1.35;
-  overflow-wrap: anywhere;
+body.stream-bottom-panel .stream-progress {
+  height: 8px;
+  margin: 6px 1px 3px;
 }
 
-body.stream-side-panel .stream-metrics-line {
-  grid-template-columns: minmax(0, 1fr);
-  gap: 4px;
+body.stream-bottom-panel .stream-map-name {
+  overflow: hidden;
+  margin-top: 4px;
+  padding: 4px 7px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-body.stream-side-panel .stream-metrics-line > div {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 8px;
-  padding: 7px;
+body.stream-bottom-panel .stream-metric-heading {
+  margin-top: 6px;
 }
 
-body.stream-side-panel .stream-metrics-line span {
-  font-size: 9px;
+body.stream-bottom-panel .stream-metrics-line {
+  gap: 6px;
+  margin-top: 4px;
 }
 
-body.stream-side-panel .stream-metrics-line strong {
-  margin-top: 0;
+body.stream-bottom-panel .stream-metrics-line > div {
+  padding: 4px 7px;
+}
+
+body.stream-bottom-panel .stream-metrics-line span {
+  font-size: 8px;
+}
+
+body.stream-bottom-panel .stream-metrics-line strong {
+  margin-top: 2px;
   font-size: 13px;
 }
 
-body.stream-side-panel .stream-chart {
-  display: flex;
-  flex: 1 1 auto;
-  flex-direction: column;
-  min-height: 120px;
-  margin-top: 8px;
-}
-
-body.stream-side-panel .stream-chart svg {
-  flex: 1 1 auto;
-  min-height: 80px;
-  height: auto;
-}
-
-body.stream-side-panel .stream-chart > span {
-  flex: 0 0 auto;
+body.stream-bottom-panel .stream-chart {
+  display: none;
 }

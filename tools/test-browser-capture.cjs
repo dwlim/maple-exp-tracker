@@ -305,7 +305,7 @@ function fixture(
           },
         },
         focus() {},
-        resizeTo() { throw Error("PiP size should remain user-controlled"); },
+        resizeTo(...args) { pipResizeArgs = args; },
       };
     Object.assign(d.node("#sharePreview"), {
       videoWidth: 1280,
@@ -313,7 +313,8 @@ function fixture(
     });
     d.window.devicePixelRatio = 1;
     d.window.screen = { availHeight: 900 };
-    let requestArgs;
+    let requestArgs,
+      pipResizeArgs;
     d.window.documentPictureInPicture = {
       window: null,
       async requestWindow(...args) {
@@ -333,11 +334,14 @@ function fixture(
     await d.events.get("#alwaysOnTopCardBtn:click")();
     assert.deepEqual(
       requestArgs,
-      [{ width: 280, height: 720 }],
-      "PiP starts at the captured game height and a narrow panel width",
+      [{ width: 800, height: 260 }],
+      "PiP starts as an 800px-wide horizontal strip",
     );
-    assert.equal(frame.src, "https://example.test/tracker/?stream=1&side=1");
+    assert.equal(frame.src, "https://example.test/tracker/?stream=1&bottom=1");
     assert.equal(pipWindow.document.body.child, frame);
+    d.window.documentPictureInPicture.window = pipWindow;
+    await d.events.get("#alwaysOnTopCardBtn:click")();
+    assert.deepEqual(pipResizeArgs, [800, 260], "An already-open PiP card resizes to the horizontal layout");
     app.dispose();
   }
   console.log(

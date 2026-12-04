@@ -3924,8 +3924,11 @@ return {detect,crop,anchors,percentageRegion};
     document.title = "Maple Track · Stream card";
     document.body.classList.remove("dashboard");
     document.body.classList.add("stream-card");
-    const sidePanel = new URLSearchParams(window.location?.search || "").get("side") === "1";
-    document.body.classList.toggle("stream-side-panel", sidePanel);
+    const params = new URLSearchParams(window.location?.search || ""),
+      bottomPanel = params.get("bottom") === "1" || params.get("side") === "1",
+      stageWidth = bottomPanel ? 800 : 357,
+      stageHeight = bottomPanel ? 260 : 410;
+    document.body.classList.toggle("stream-bottom-panel", bottomPanel);
     document.querySelector(".app").innerHTML = `
       <div class="stream-card-viewport">
       <div class="stream-card-stage">
@@ -3960,9 +3963,7 @@ return {detect,crop,anchors,percentageRegion};
       </section>
       </div>
       </div>`;
-    const stageWidth = sidePanel ? 280 : 357,
-      stageHeight = sidePanel ? 0 : 410,
-      stage = document.querySelector(".stream-card-stage"),
+    const stage = document.querySelector(".stream-card-stage"),
       hostWindow = window.parent && window.parent !== window ? window.parent : window,
       fitStage = () => {
         // A PiP iframe can have a layout viewport wider than its visible window.
@@ -3970,17 +3971,13 @@ return {detect,crop,anchors,percentageRegion};
         const hostDocument = hostWindow.document,
           width = hostDocument?.documentElement?.clientWidth || hostWindow.innerWidth || window.innerWidth,
           height = hostDocument?.documentElement?.clientHeight || hostWindow.innerHeight || window.innerHeight;
-        if (sidePanel) {
-          stage.style.left = "0px";
-          stage.style.top = "0px";
-          stage.style.width = `${width}px`;
-          stage.style.height = `${height}px`;
-          stage.style.transform = "none";
-          return;
-        }
         const scale = Math.max(0.1, Math.min(width / stageWidth, height / stageHeight));
         stage.style.left = `${Math.max(0, (width - stageWidth * scale) / 2)}px`;
-        stage.style.top = `${Math.max(0, (height - stageHeight * scale) / 2)}px`;
+        stage.style.top = `${bottomPanel
+          ? Math.max(0, height - stageHeight * scale)
+          : Math.max(0, (height - stageHeight * scale) / 2)}px`;
+        stage.style.width = `${stageWidth}px`;
+        stage.style.height = `${stageHeight}px`;
         stage.style.transform = `scale(${scale})`;
       };
     window.addEventListener("resize", fitStage);
@@ -9132,27 +9129,19 @@ return {detect,crop,anchors,percentageRegion};
         }
 
         try {
-          const size = capture.videoSize,
-            screenHeight = window.screen?.availHeight || window.innerHeight || 800,
-            scale = Number.isFinite(window.devicePixelRatio) && window.devicePixelRatio > 0
-              ? window.devicePixelRatio
-              : 1,
-            panelWidth = 280,
-            targetHeight = size?.height
-              ? Math.round(size.height / scale)
-              : Math.min(720, Math.round(screenHeight * 0.7)),
-            panelHeight = Math.max(
-              320,
-              Math.min(targetHeight, Math.max(320, screenHeight - 64)),
-            );
-          const pipWindow = pictureInPicture.window?.document
-            ? pictureInPicture.window
-            : await pictureInPicture.requestWindow({
-                width: panelWidth,
-                height: panelHeight,
-              });
+          const panelWidth = 800,
+            panelHeight = 260,
+            existingWindow = pictureInPicture.window?.document,
+            pipWindow = existingWindow
+              ? pictureInPicture.window
+              : await pictureInPicture.requestWindow({
+                  width: panelWidth,
+                  height: panelHeight,
+                });
+          if (existingWindow && typeof pipWindow.resizeTo === "function")
+            pipWindow.resizeTo(panelWidth, panelHeight);
           const cardUrl = new URL(location.href);
-          cardUrl.search = "?stream=1&side=1";
+          cardUrl.search = "?stream=1&bottom=1";
 
           pipWindow.document.title = "Maple Track · Always on top";
           pipWindow.document.documentElement.style.cssText =
