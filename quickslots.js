@@ -205,8 +205,6 @@
           slot: index,
           phase: "unknown",
           alerted: false,
-          readyStreak: 0,
-          notReadyStreak: 0,
           lastSampleAt: null,
         };
         saveFaAlert();
@@ -226,25 +224,14 @@
           render();
           return true;
         }
-        let changed = false;
-        if (state === faAlert.phase) {
-          faAlert.readyStreak = 0;
-          faAlert.notReadyStreak = 0;
-        } else {
-          faAlert.notReadyStreak = (faAlert.notReadyStreak || 0) + 1;
-          faAlert.readyStreak = 0;
-          if (faAlert.notReadyStreak >= 2) {
-            const becameReady = state === "ready";
-            faAlert.phase = state;
-            faAlert.alerted = becameReady;
-            faAlert.notReadyStreak = 0;
-            saveFaAlert();
-            if (becameReady) soundFaReady();
-            changed = true;
-          }
-        }
-        if (changed) render();
-        return changed;
+        if (state === faAlert.phase) return false;
+        const becameReady = state === "ready";
+        faAlert.phase = state;
+        faAlert.alerted = becameReady;
+        saveFaAlert();
+        if (becameReady) soundFaReady();
+        render();
+        return true;
       }
       function sampleFaImage(image, t = now()) {
         if (!faAlert || !live || faAlert.kind !== live.kind) return false;

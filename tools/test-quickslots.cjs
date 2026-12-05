@@ -431,11 +431,10 @@ assert.equal(Items.classifyFaReadiness(ambiguousEight, readinessLayout.slots[0].
   assert.equal(faUi.sampleFaImage(notReadyEight, 2000), true);
   assert.equal(faUi.faAlert.phase, "not-ready", "First scan detects the red not-ready appearance automatically");
   assert.ok(faValues.get("maple-track-fa-ready-alert-v1"));
-  assert.equal(faUi.sampleFaImage(readyEight, 12000), false);
-  assert.equal(faUi.faAlert.phase, "not-ready", "One changed scan does not trigger a noisy transition");
-  assert.equal(faUi.sampleFaImage(readyEight, 12100), true);
+  assert.equal(faUi.sampleFaImage(readyEight, 12000), true);
   assert.equal(faUi.faAlert.phase, "ready");
-  assert.equal(faUi.faAlert.alerted, true, "Two white ready reads trigger the alert without manual calibration");
+  assert.equal(faUi.faAlert.alerted, true, "The first classified ready frame triggers the alert without manual calibration");
+  assert.equal(faUi.sampleFaImage(readyEight, 12100), false, "Repeated ready frames do not replay a transition");
   assert.equal(faSounds.length, 1, "The ready transition plays one sound after audio unlock");
   faDom.node("#faAlertSound").checked = false;
   faDom.events.get("#faAlertSound:change")?.();
@@ -504,8 +503,8 @@ assert.equal(Items.classifyFaReadiness(ambiguousEight, readinessLayout.slots[0].
   });
   await persistedFaUi.process(frame(eight), 1000);
   assert.equal(typeof persistedFaDom.events.get("window:pointerdown"), "function");
-  assert.equal(persistedFaUi.sampleFaImage(readyEight, 12000), false);
-  assert.equal(persistedFaUi.sampleFaImage(readyEight, 12100), true);
+  assert.equal(persistedFaUi.sampleFaImage(readyEight, 12000), true);
+  assert.equal(persistedFaUi.sampleFaImage(readyEight, 12100), false);
   assert.equal(persistedFaSounds.length, 0, "A locked browser queues the ready alert instead of dropping it");
   assert.equal(persistedFaDom.node("#faAlertSound").checked, true);
   faGestureActivated = true;
@@ -534,9 +533,9 @@ assert.equal(Items.classifyFaReadiness(ambiguousEight, readinessLayout.slots[0].
   assert.equal(probeUi.configureFaSlot(0), true);
   assert.equal(probeUi.sampleFaFrame(2000), true, "10Hz probe reads the selected slot crop");
   probePixels.data.set(readyEight.data);
-  assert.equal(probeUi.sampleFaFrame(12000), false);
-  assert.equal(probeUi.sampleFaFrame(12100), true);
-  assert.equal(probeUi.faAlert.alerted, true, "slot-only crop triggers the alert after two ready reads");
+  assert.equal(probeUi.sampleFaFrame(12000), true);
+  assert.equal(probeUi.sampleFaFrame(12100), false);
+  assert.equal(probeUi.faAlert.alerted, true, "the first ready slot-only crop triggers the alert");
   probeUi.dispose();
   const a = Items.createStore({ storage, key: "profile-a" }),
     b = Items.createStore({ storage, key: "profile-b" });
