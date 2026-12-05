@@ -432,42 +432,42 @@ body.stream-bottom-panel .stream-chart > span {
 }
 
 body.stream-bottom-panel.stream-fa-ready .stream-panel {
-  border: 3px solid #fff;
-  outline: 2px solid #fff;
+  border: 3px solid #7ed321;
+  outline: 2px solid #d6ff63;
   outline-offset: -7px;
-  background-color: #fff;
+  background-color: #efffd7;
   animation: stream-fa-ready-edge-pulse 900ms ease-in-out infinite alternate;
 }
 
 @keyframes stream-fa-ready-edge-pulse {
   from {
-    box-shadow: inset 0 0 0 2px #fff, inset 0 0 8px 2px #ffffffbb,
-      0 0 0 1px #fff, 0 0 12px 3px #ffffffd9, 0 7px 16px #0008;
+    box-shadow: inset 0 0 0 2px #d6ff63, inset 0 0 8px 2px #9be34aaa,
+      0 0 0 1px #a5ed43, 0 0 14px 4px #7ed321e6, 0 7px 16px #0008;
   }
   to {
-    box-shadow: inset 0 0 0 3px #fff, inset 0 0 18px 5px #fff,
-      0 0 0 2px #fff, 0 0 22px 7px #fff, 0 7px 16px #0008;
+    box-shadow: inset 0 0 0 3px #e6ff88, inset 0 0 20px 6px #a7eb66cc,
+      0 0 0 2px #d6ff63, 0 0 26px 9px #7ed321, 0 7px 16px #0008;
   }
 }
 
 body.stream-bottom-panel.stream-fa-ready .stream-panel header {
-  border-bottom-color: #b8cbd9;
-  background: linear-gradient(180deg, #fff 0%, #f2f8fc 55%, #e0edf6 100%);
-  box-shadow: inset 0 1px #fff, inset 0 -2px #c6d7e3;
-  color: #315b7f;
+  border-bottom-color: #78a93d;
+  background: linear-gradient(180deg, #edffd2 0%, #d6f6a0 55%, #b6e775 100%);
+  box-shadow: inset 0 1px #f8ffe9, inset 0 -2px #8fbd50;
+  color: #355b22;
   text-shadow: none;
 }
 
 body.stream-bottom-panel.stream-fa-ready .stream-values,
 body.stream-bottom-panel.stream-fa-ready .stream-map-name,
 body.stream-bottom-panel.stream-fa-ready .stream-metrics-line > div {
-  background: #fff;
+  background: #f5ffdf;
 }
 
 @media (prefers-reduced-motion: reduce) {
   body.stream-bottom-panel.stream-fa-ready .stream-panel {
     animation: none;
-    box-shadow: inset 0 0 0 3px #fff, inset 0 0 18px 5px #fff,
-      0 0 0 2px #fff, 0 0 22px 7px #fff, 0 7px 16px #0008;
+    box-shadow: inset 0 0 0 3px #e6ff88, inset 0 0 20px 6px #a7eb66cc,
+      0 0 0 2px #d6ff63, 0 0 26px 9px #7ed321, 0 7px 16px #0008;
   }
 }
