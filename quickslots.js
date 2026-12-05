@@ -40,18 +40,14 @@
     function classifyFaReadiness(image, box) {
       if (!image?.data || !box || image.width <= 0 || image.height <= 0)
         return null;
-      const columns = 8,
-        rows = 6,
-        x0 = box.x + box.w * 0.16,
-        y0 = box.y + box.h * 0.18,
-        w = box.w * 0.68,
-        h = box.h * 0.52,
+      const x0 = Math.max(0, Math.floor(box.x + box.w * 0.16)),
+        y0 = Math.max(0, Math.floor(box.y + box.h * 0.18)),
+        x1 = Math.min(image.width, Math.ceil(box.x + box.w * 0.84)),
+        y1 = Math.min(image.height, Math.ceil(box.y + box.h * 0.70)),
         samples = { red: 0, white: 0, total: 0 };
-      for (let row = 0; row < rows; row++)
-        for (let col = 0; col < columns; col++) {
-          const x = Math.max(0, Math.min(image.width - 1, Math.floor(x0 + w * (col + 0.5) / columns))),
-            y = Math.max(0, Math.min(image.height - 1, Math.floor(y0 + h * (row + 0.5) / rows))),
-            p = (y * image.width + x) * 4,
+      for (let y = y0; y < y1; y++)
+        for (let x = x0; x < x1; x++) {
+          const p = (y * image.width + x) * 4,
             r = image.data[p],
             g = image.data[p + 1],
             b = image.data[p + 2],

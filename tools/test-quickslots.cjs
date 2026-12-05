@@ -355,6 +355,24 @@ const notReadyEight = faStateFrame([210, 35, 35]),
 assert.equal(Items.classifyFaReadiness(notReadyEight, readinessLayout.slots[0].box), "not-ready");
 assert.equal(Items.classifyFaReadiness(readyEight, readinessLayout.slots[0].box), "ready");
 assert.equal(Items.classifyFaReadiness(ambiguousEight, readinessLayout.slots[0].box), null);
+for (const [source, expected] of [[notReadyEight, "not-ready"], [readyEight, "ready"]]) {
+  const noisy = { ...source, data: new Uint8ClampedArray(source.data) },
+    box = readinessLayout.slots[0].box,
+    x0 = Math.floor(box.x + box.w * 0.16),
+    x1 = Math.ceil(box.x + box.w * 0.84),
+    y0 = Math.floor(box.y + box.h * 0.18),
+    y1 = Math.ceil(box.y + box.h * 0.70);
+  // Ignore a fifth of the icon pixels to model animation and overlapping skill art.
+  for (let y = y0; y < y1; y++)
+    for (let x = x0; x < x1; x++)
+      if ((x + 3 * y) % 5 === 0) {
+        const p = (y * noisy.width + x) * 4;
+        noisy.data[p] = 35;
+        noisy.data[p + 1] = 90;
+        noisy.data[p + 2] = 170;
+      }
+  assert.equal(Items.classifyFaReadiness(noisy, box), expected, "Dense pixel voting tolerates localized animated pixels");
+}
 (async () => {
   await ui.process(frame(eight), 1000);
   assert.equal(ui.layout.count, 8);
