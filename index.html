@@ -8232,7 +8232,10 @@ return {detect,crop,anchors,percentageRegion};
       const redRatio = samples.red / samples.total,
         whiteRatio = samples.white / samples.total;
       if (redRatio >= 0.5 && whiteRatio <= 0.15) return "not-ready";
-      if (whiteRatio >= 0.4 && redRatio <= 0.3) return "ready";
+      // The red overlay can take several frames to disappear as the slot
+      // becomes ready. Accept a clear white majority early, while keeping a
+      // separate red ceiling so mixed or uncertain frames remain unclassified.
+      if (whiteRatio >= 0.28 && redRatio <= 0.35) return "ready";
       return null;
     }
     function validFaAlert(value) {
