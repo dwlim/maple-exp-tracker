@@ -344,7 +344,7 @@ assert.match(html, /id="faVisualTint" checked[^>]*> Glow card green when FA is r
 const streamCss = fs.readFileSync("stream-card.css", "utf8");
 assert.match(streamCss, /stream-fa-ready-edge-pulse/);
 assert.match(streamCss, /prefers-reduced-motion: reduce/);
-assert.match(streamCss, /#7ed321/);
+assert.match(streamCss, /#3d9b5d/);
 faSnapshots.set("maple-track-fa-ready-alert-v1", JSON.stringify({ phase: "ready", alerted: true }));
 events.get("storage")({ key: "maple-track-fa-ready-alert-v1" });
 assert.equal(bodyClasses.has("stream-fa-ready"), true, "FA ready state glows the on-top card green");
