@@ -189,19 +189,22 @@
     const params = new URLSearchParams(window.location?.search || ""),
       bottomPanel = params.get("bottom") === "1" || params.get("side") === "1",
       stageWidth = bottomPanel ? 800 : 357,
-      stageHeight = bottomPanel ? 260 : 410;
+      stageHeight = bottomPanel ? 200 : 410;
     document.body.classList.toggle("stream-bottom-panel", bottomPanel);
     document.querySelector(".app").innerHTML = `
       <div class="stream-card-viewport">
       <div class="stream-card-stage">
       <section class="stream-panel" aria-label="Maple Track live stream card">
         <header><span>MAPLE TRACK</span><span id="cardStatus" class="stream-status" data-state="offline" role="img" aria-label="Tracker connecting" title="Tracker connecting">CONNECTING</span></header>
+        <div class="stream-column stream-primary-column">
         <div class="stream-values">
           <div><span>LEVEL</span><strong id="cardLevel">—</strong></div>
           <div><span>EXP / HOUR</span><strong id="cardRate">—</strong></div>
         </div>
         <div class="stream-progress"><i id="cardFill"></i></div>
         <footer><span id="cardPercent">0.00%</span><span id="cardEta">Waiting for EXP</span></footer>
+        </div>
+        <div class="stream-column stream-rates-column">
         <div id="cardMapName" class="stream-map-name"></div>
         <div class="stream-metric-heading"><span>CURRENT MAP RATES</span><span>TRAILING 5 MIN</span></div>
         <div class="stream-metrics-line">
@@ -209,6 +212,8 @@
           <div><span>MP COST / HR</span><strong id="cardMpPotionCost" title="Map MP potion cost per hour, based on the last 5 minutes. Combined HP/MP cost is split evenly.">—</strong></div>
           <div><span>MESO CHANGE / HR</span><strong id="cardMesoRate" title="Map mesos per hour, extrapolated from the last 5 minutes.">—</strong></div>
         </div>
+        </div>
+        <div class="stream-column stream-chart-column">
         <div class="stream-chart">
           <div class="stream-chart-label"><span>EXP GAIN / 30 SEC</span><span id="cardGraphPeak">—</span></div>
           <svg viewBox="0 0 342 76" role="img" aria-label="EXP gained per thirty seconds over the last five minutes">
@@ -221,6 +226,7 @@
             </g>
           </svg>
           <span id="cardGraphHint">Waiting for readings</span>
+        </div>
         </div>
       </section>
       </div>

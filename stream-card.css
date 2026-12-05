@@ -295,80 +295,126 @@ body.stream-card .stream-chart svg #cardGraph {
 /* The always-on-top card becomes a compact horizontal HUD strip. */
 body.stream-bottom-panel .stream-card-stage {
   width: 800px;
-  height: 260px;
+  height: 200px;
 }
 
 body.stream-bottom-panel .stream-panel {
-  display: flex;
-  flex-direction: column;
-  padding: 0 10px 6px;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-rows: 28px minmax(0, 1fr);
+  gap: 6px 8px;
+  padding: 0 8px 6px;
 }
 
 body.stream-bottom-panel .stream-panel header {
-  flex: 0 0 auto;
+  grid-column: 1 / -1;
   min-height: 28px;
-  margin: 0 -10px 6px;
-  padding: 5px 10px;
+  margin: 0 -8px;
+  padding: 5px 9px;
+}
+
+body.stream-bottom-panel .stream-column {
+  min-width: 0;
+  min-height: 0;
+}
+
+body.stream-bottom-panel .stream-primary-column {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 4px;
 }
 
 body.stream-bottom-panel .stream-values {
   flex: 0 0 auto;
-  gap: 8px;
-  padding: 5px 8px;
+  gap: 5px;
+  padding: 4px 6px;
 }
 
 body.stream-bottom-panel .stream-values strong {
-  margin-top: 2px;
-  font-size: 30px;
+  margin-top: 1px;
+  font-size: 24px;
 }
 
 body.stream-bottom-panel .stream-values > div:last-child strong {
-  font-size: 25px;
+  font-size: 18px;
 }
 
-body.stream-bottom-panel .stream-progress,
-body.stream-bottom-panel .stream-panel footer,
-body.stream-bottom-panel .stream-map-name,
-body.stream-bottom-panel .stream-metric-heading,
-body.stream-bottom-panel .stream-metrics-line {
-  flex: 0 0 auto;
+body.stream-bottom-panel .stream-values span {
+  padding: 1px 4px;
+  font-size: 8px;
 }
 
 body.stream-bottom-panel .stream-progress {
-  height: 8px;
-  margin: 6px 1px 3px;
+  flex: 0 0 7px;
+  height: 7px;
+  margin: 0 1px;
 }
 
 body.stream-bottom-panel .stream-map-name {
   overflow: hidden;
-  margin-top: 4px;
-  padding: 4px 7px;
+  margin-top: 0;
+  padding: 4px 6px;
   text-overflow: ellipsis;
   white-space: nowrap;
+  font-size: 9px;
 }
 
 body.stream-bottom-panel .stream-metric-heading {
-  margin-top: 6px;
-}
-
-body.stream-bottom-panel .stream-metrics-line {
-  gap: 6px;
-  margin-top: 4px;
-}
-
-body.stream-bottom-panel .stream-metrics-line > div {
-  padding: 4px 7px;
-}
-
-body.stream-bottom-panel .stream-metrics-line span {
+  margin-top: 5px;
   font-size: 8px;
 }
 
+body.stream-bottom-panel .stream-metrics-line {
+  gap: 4px;
+  margin-top: 3px;
+}
+
+body.stream-bottom-panel .stream-metrics-line > div {
+  padding: 4px 5px;
+}
+
+body.stream-bottom-panel .stream-metrics-line span {
+  font-size: 7px;
+}
+
 body.stream-bottom-panel .stream-metrics-line strong {
-  margin-top: 2px;
-  font-size: 13px;
+  margin-top: 1px;
+  font-size: 11px;
+}
+
+body.stream-bottom-panel .stream-panel footer {
+  flex: 0 0 auto;
+  font-size: 9px;
+}
+
+body.stream-bottom-panel .stream-chart-column {
+  border-left: 1px solid #aeb8bf;
+  padding-left: 6px;
 }
 
 body.stream-bottom-panel .stream-chart {
-  display: none;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  margin: 0;
+  padding: 2px 0 0;
+  border: 0;
+}
+
+body.stream-bottom-panel .stream-chart-label {
+  font-size: 8px;
+}
+
+body.stream-bottom-panel .stream-chart svg {
+  flex: 1 1 auto;
+  height: 0;
+  min-height: 0;
+  margin-top: 2px;
+}
+
+body.stream-bottom-panel .stream-chart > span {
+  flex: 0 0 auto;
+  font-size: 8px;
 }

@@ -223,7 +223,7 @@
 
         try {
           const panelWidth = 800,
-            panelHeight = 260,
+            panelHeight = 200,
             existingWindow = pictureInPicture.window?.document,
             pipWindow = existingWindow
               ? pictureInPicture.window
