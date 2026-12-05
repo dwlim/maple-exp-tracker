@@ -3926,8 +3926,8 @@ return {detect,crop,anchors,percentageRegion};
     document.body.classList.add("stream-card");
     const params = new URLSearchParams(window.location?.search || ""),
       bottomPanel = params.get("bottom") === "1" || params.get("side") === "1",
-      stageWidth = bottomPanel ? 800 : 357,
-      stageHeight = bottomPanel ? 200 : 410;
+      stageWidth = bottomPanel ? 600 : 357,
+      stageHeight = bottomPanel ? 100 : 410;
     document.body.classList.toggle("stream-bottom-panel", bottomPanel);
     document.querySelector(".app").innerHTML = `
       <div class="stream-card-viewport">
@@ -9157,8 +9157,8 @@ return {detect,crop,anchors,percentageRegion};
         }
 
         try {
-          const panelWidth = 800,
-            panelHeight = 200,
+          const panelWidth = 600,
+            panelHeight = 100,
             existingWindow = pictureInPicture.window?.document,
             pipWindow = existingWindow
               ? pictureInPicture.window

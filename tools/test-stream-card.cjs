@@ -336,8 +336,8 @@ assert.match(q(".app").innerHTML, /MESO CHANGE \/ HR/);
 assert.doesNotMatch(q(".app").innerHTML, /POTION SPENT/);
 assert.doesNotMatch(q(".app").innerHTML, /HP\+MP/);
 assert.match(q(".app").innerHTML, /CURRENT MAP RATES/);
-assert.equal(q(".stream-card-stage").style.width, "800px");
-assert.equal(q(".stream-card-stage").style.height, "200px");
+assert.equal(q(".stream-card-stage").style.width, "600px");
+assert.equal(q(".stream-card-stage").style.height, "100px");
 assert.match(fs.readFileSync("dashboard.js", "utf8"), /#netProfit/);
 stored = JSON.stringify({
   ...state,

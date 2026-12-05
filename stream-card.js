@@ -188,8 +188,8 @@
     document.body.classList.add("stream-card");
     const params = new URLSearchParams(window.location?.search || ""),
       bottomPanel = params.get("bottom") === "1" || params.get("side") === "1",
-      stageWidth = bottomPanel ? 800 : 357,
-      stageHeight = bottomPanel ? 200 : 410;
+      stageWidth = bottomPanel ? 600 : 357,
+      stageHeight = bottomPanel ? 100 : 410;
     document.body.classList.toggle("stream-bottom-panel", bottomPanel);
     document.querySelector(".app").innerHTML = `
       <div class="stream-card-viewport">

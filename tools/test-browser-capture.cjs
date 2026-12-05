@@ -334,14 +334,14 @@ function fixture(
     await d.events.get("#alwaysOnTopCardBtn:click")();
     assert.deepEqual(
       requestArgs,
-      [{ width: 800, height: 200 }],
-      "PiP starts as an 800 by 200 horizontal strip",
+      [{ width: 600, height: 100 }],
+      "PiP starts as a compact 600 by 100 strip",
     );
     assert.equal(frame.src, "https://example.test/tracker/?stream=1&bottom=1");
     assert.equal(pipWindow.document.body.child, frame);
     d.window.documentPictureInPicture.window = pipWindow;
     await d.events.get("#alwaysOnTopCardBtn:click")();
-    assert.deepEqual(pipResizeArgs, [800, 200], "An already-open PiP card resizes to the horizontal layout");
+    assert.deepEqual(pipResizeArgs, [600, 100], "An already-open PiP card resizes to the compact horizontal layout");
     app.dispose();
   }
   console.log(
