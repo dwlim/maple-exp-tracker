@@ -250,6 +250,7 @@ const bodyClasses = new Set(["dashboard"]);
 const potionSnapshots = new Map([
   ["maple-track-potion-costs-v1", JSON.stringify(knownPotionCosts)],
 ]);
+const faSnapshots = new Map();
 let writes = 0,
   stored = JSON.stringify(state);
 const q = (id) => {
@@ -273,7 +274,7 @@ const q = (id) => {
   return nodes.get(id);
 };
 const storage = {
-  getItem: (k) => potionSnapshots.get(k) ?? stored,
+  getItem: (k) => faSnapshots.get(k) ?? potionSnapshots.get(k) ?? stored,
   setItem() {
     writes++;
   },
@@ -339,6 +340,19 @@ assert.match(q(".app").innerHTML, /CURRENT MAP RATES/);
 assert.equal(q(".stream-card-stage").style.width, "600px");
 assert.equal(q(".stream-card-stage").style.height, "100px");
 assert.match(fs.readFileSync("dashboard.js", "utf8"), /#netProfit/);
+assert.match(html, /id="faVisualTint" checked/);
+faSnapshots.set("maple-track-fa-ready-alert-v1", JSON.stringify({ phase: "ready", alerted: true }));
+events.get("storage")({ key: "maple-track-fa-ready-alert-v1" });
+assert.equal(bodyClasses.has("stream-fa-ready"), true, "FA ready state tints the on-top card white");
+faSnapshots.set("maple-track-fa-ready-visual-tint-v1", "false");
+events.get("storage")({ key: "maple-track-fa-ready-visual-tint-v1" });
+assert.equal(bodyClasses.has("stream-fa-ready"), false, "The white ready tint can be disabled");
+faSnapshots.set("maple-track-fa-ready-visual-tint-v1", "true");
+events.get("storage")({ key: "maple-track-fa-ready-visual-tint-v1" });
+assert.equal(bodyClasses.has("stream-fa-ready"), true);
+faSnapshots.set("maple-track-fa-ready-alert-v1", JSON.stringify({ phase: "not-ready", alerted: false }));
+events.get("storage")({ key: "maple-track-fa-ready-alert-v1" });
+assert.equal(bodyClasses.has("stream-fa-ready"), false, "Tint clears when FA is no longer ready");
 stored = JSON.stringify({
   ...state,
   startAt: now - 60000,

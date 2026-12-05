@@ -430,3 +430,25 @@ body.stream-bottom-panel .stream-chart > span {
   flex: 0 0 auto;
   font-size: 7px;
 }
+
+body.stream-bottom-panel.stream-fa-ready .stream-panel {
+  border-color: #fff;
+  background-color: #fff;
+  box-shadow: inset 0 0 0 2px #fff, 0 0 0 2px #fff,
+    0 0 16px 5px #ffffffd9, 0 7px 16px #0008;
+  transition: box-shadow 120ms ease, background-color 120ms ease;
+}
+
+body.stream-bottom-panel.stream-fa-ready .stream-panel header {
+  border-bottom-color: #b8cbd9;
+  background: linear-gradient(180deg, #fff 0%, #f2f8fc 55%, #e0edf6 100%);
+  box-shadow: inset 0 1px #fff, inset 0 -2px #c6d7e3;
+  color: #315b7f;
+  text-shadow: none;
+}
+
+body.stream-bottom-panel.stream-fa-ready .stream-values,
+body.stream-bottom-panel.stream-fa-ready .stream-map-name,
+body.stream-bottom-panel.stream-fa-ready .stream-metrics-line > div {
+  background: #fff;
+}

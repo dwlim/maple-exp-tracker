@@ -436,6 +436,10 @@ assert.equal(Items.classifyFaReadiness(ambiguousEight, readinessLayout.slots[0].
   assert.equal(faUi.faAlert.phase, "ready");
   assert.equal(faUi.faAlert.alerted, true, "Two white ready reads trigger the alert without manual calibration");
   assert.equal(faSounds.length, 1, "The ready transition plays one sound after audio unlock");
+  assert.equal(faDom.node("#faVisualTint").checked, true, "White FA-ready tint is enabled by default");
+  faDom.node("#faVisualTint").checked = false;
+  faDom.events.get("#faVisualTint:change")?.();
+  assert.equal(faValues.get("maple-track-fa-ready-visual-tint-v1"), "false");
   faUi.dispose();
   const persistedFaKey = "maple-track-fa-ready-alert-v1",
     persistedFaDom = dom(),

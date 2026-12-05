@@ -3751,6 +3751,8 @@ return {detect,crop,anchors,percentageRegion};
   if (typeof module === "object" && module.exports) module.exports = api;
   else root.MapleStreamCard = api;
 })(typeof window === "undefined" ? globalThis : window, function (PotionCosts, MapSessions, QuickslotSession) {
+  const FA_ALERT_KEY = "maple-track-fa-ready-alert-v1",
+    FA_VISUAL_TINT_KEY = "maple-track-fa-ready-visual-tint-v1";
   function currentMapVisit(state, now, totalExp) {
     return MapSessions.create(state, now, totalExp).find((visit) => visit.active) || null;
   }
@@ -3999,6 +4001,16 @@ return {detect,crop,anchors,percentageRegion};
       try {
         potionState = JSON.parse(storage.getItem(PotionCosts.KEY) || "{}") || {};
       } catch {}
+      let faAlert = null,
+        visualTint = null;
+      try {
+        faAlert = JSON.parse(storage.getItem(FA_ALERT_KEY) || "null");
+        visualTint = storage.getItem(FA_VISUAL_TINT_KEY);
+      } catch {}
+      document.body.classList.toggle(
+        "stream-fa-ready",
+        bottomPanel && visualTint !== "false" && faAlert?.phase === "ready" && faAlert?.alerted === true,
+      );
       const time = now(),
         visit = currentMapVisit(state, time, totalExp) || {
           start: Number.POSITIVE_INFINITY,
@@ -4060,6 +4072,8 @@ return {detect,crop,anchors,percentageRegion};
       if (
         event.key === key ||
         event.key === PotionCosts.KEY ||
+        event.key === FA_ALERT_KEY ||
+        event.key === FA_VISUAL_TINT_KEY ||
         event.key === null
       )
         render();
@@ -8193,6 +8207,7 @@ return {detect,crop,anchors,percentageRegion};
       ["other", "Other consumable"],
     ].map(([value, label]) => ({ value, label }));
     const FA_ALERT_KEY = "maple-track-fa-ready-alert-v1";
+    const FA_VISUAL_TINT_KEY = "maple-track-fa-ready-visual-tint-v1";
     function classifyFaReadiness(image, box) {
       if (!image?.data || !box || image.width <= 0 || image.height <= 0)
         return null;
@@ -8278,6 +8293,11 @@ return {detect,crop,anchors,percentageRegion};
       try {
         const saved = JSON.parse(storage?.getItem(FA_ALERT_KEY) || "null");
         if (validFaAlert(saved)) faAlert = saved;
+      } catch {}
+      try {
+        const savedTint = storage?.getItem(FA_VISUAL_TINT_KEY);
+        if (savedTint === "true" || savedTint === "false")
+          q("#faVisualTint").checked = savedTint === "true";
       } catch {}
       const saveFaAlert = () => {
         try {
@@ -8730,6 +8750,11 @@ return {detect,crop,anchors,percentageRegion};
           pendingFaReadySound = false;
           faAudio?.suspend?.();
         }
+      });
+      q("#faVisualTint")?.addEventListener("change", () => {
+        try {
+          storage?.setItem(FA_VISUAL_TINT_KEY, String(q("#faVisualTint").checked));
+        } catch {}
       });
       const activateFaAudio = () => {
         if (q("#faAlertSound")?.checked) unlockFaAudio();
@@ -9406,7 +9431,7 @@ return {detect,crop,anchors,percentageRegion};
 </section><details class="panel items-panel compact-disclosure" id="quickslotItems" aria-labelledby="itemsTitle">
 <summary class="panel-head disclosure-head"><span class="label" id="itemsTitle">Potion tracking</span><span class="tag" id="quickslotLayoutState">WAITING FOR SHARING</span></summary>
 <p>Assign potion types in the detected 8- or 12-slot panel. Leave skills and empty slots untracked.</p>
-<div class="items-controls"><label><input type="checkbox" id="trackItems" disabled> Track potion counts</label><label><input type="checkbox" id="faAlertSound" checked> Sound on FA ready</label><button class="btn" id="rescanItems">Rescan quickslots</button><button class="btn" id="resetItems">Reset potion usage</button></div>
+<div class="items-controls"><label><input type="checkbox" id="trackItems" disabled> Track potion counts</label><label><input type="checkbox" id="faAlertSound" checked> Sound on FA ready</label><label><input type="checkbox" id="faVisualTint" checked> Tint on-top card white when FA is ready</label><button class="btn" id="rescanItems">Rescan quickslots</button><button class="btn" id="resetItems">Reset potion usage</button></div>
 <p id="itemTrackingState" role="status" aria-live="polite">Keep the quickslots and bottom HUD visible.</p>
 <p id="faAlertHelp" class="subtle">Choose “Track FA slot” once. Maple Track samples only that slot at 20 fps and detects its red not-ready and white ready states automatically.</p>
 <div class="quickslot-grid-wrap"><div class="quickslot-grid" id="quickslotGrid" aria-label="Detected quickslot assignments"></div></div>

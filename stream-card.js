@@ -13,6 +13,8 @@
   if (typeof module === "object" && module.exports) module.exports = api;
   else root.MapleStreamCard = api;
 })(typeof window === "undefined" ? globalThis : window, function (PotionCosts, MapSessions, QuickslotSession) {
+  const FA_ALERT_KEY = "maple-track-fa-ready-alert-v1",
+    FA_VISUAL_TINT_KEY = "maple-track-fa-ready-visual-tint-v1";
   function currentMapVisit(state, now, totalExp) {
     return MapSessions.create(state, now, totalExp).find((visit) => visit.active) || null;
   }
@@ -261,6 +263,16 @@
       try {
         potionState = JSON.parse(storage.getItem(PotionCosts.KEY) || "{}") || {};
       } catch {}
+      let faAlert = null,
+        visualTint = null;
+      try {
+        faAlert = JSON.parse(storage.getItem(FA_ALERT_KEY) || "null");
+        visualTint = storage.getItem(FA_VISUAL_TINT_KEY);
+      } catch {}
+      document.body.classList.toggle(
+        "stream-fa-ready",
+        bottomPanel && visualTint !== "false" && faAlert?.phase === "ready" && faAlert?.alerted === true,
+      );
       const time = now(),
         visit = currentMapVisit(state, time, totalExp) || {
           start: Number.POSITIVE_INFINITY,
@@ -322,6 +334,8 @@
       if (
         event.key === key ||
         event.key === PotionCosts.KEY ||
+        event.key === FA_ALERT_KEY ||
+        event.key === FA_VISUAL_TINT_KEY ||
         event.key === null
       )
         render();
