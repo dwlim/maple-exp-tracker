@@ -437,6 +437,66 @@ assert.equal(Items.classifyFaReadiness(ambiguousEight, readinessLayout.slots[0].
   assert.equal(faUi.faAlert.alerted, true, "Two white ready reads trigger the alert without manual calibration");
   assert.equal(faSounds.length, 1, "The ready transition plays one sound after audio unlock");
   faUi.dispose();
+  const persistedFaKey = "maple-track-fa-ready-alert-v1",
+    persistedFaDom = dom(),
+    persistedFaSounds = [],
+    persistedFaValues = new Map([
+      [persistedFaKey, JSON.stringify({
+        kind: "4x2",
+        slot: 0,
+        phase: "not-ready",
+        alerted: false,
+        readyStreak: 0,
+        notReadyStreak: 0,
+        lastSampleAt: null,
+      })],
+    ]);
+  let faGestureActivated = false,
+    faResumeCalls = 0;
+  persistedFaDom.window.AudioContext = class {
+    state = "suspended";
+    currentTime = 0;
+    destination = {};
+    resume() {
+      faResumeCalls++;
+      if (!faGestureActivated) return Promise.reject(new Error("Audio gesture required"));
+      this.state = "running";
+      return Promise.resolve();
+    }
+    createOscillator() {
+      return {
+        frequency: { setValueAtTime() {} },
+        connect() {},
+        start() { persistedFaSounds.push("ready"); },
+        stop() {},
+      };
+    }
+    createGain() {
+      return { gain: { setValueAtTime() {}, exponentialRampToValueAtTime() {} }, connect() {} };
+    }
+  };
+  const persistedFaUi = Items.mount({
+    ...persistedFaDom,
+    storage: {
+      getItem: (key) => persistedFaValues.get(key) || null,
+      setItem: (key, value) => persistedFaValues.set(key, value),
+    },
+    getCapture: () => capture,
+  });
+  await persistedFaUi.process(frame(eight), 1000);
+  assert.equal(typeof persistedFaDom.events.get("window:pointerdown"), "function");
+  assert.equal(persistedFaUi.sampleFaImage(readyEight, 12000), false);
+  assert.equal(persistedFaUi.sampleFaImage(readyEight, 12100), true);
+  assert.equal(persistedFaSounds.length, 0, "A locked browser queues the ready alert instead of dropping it");
+  assert.equal(persistedFaDom.node("#faAlertSound").checked, true);
+  faGestureActivated = true;
+  const activation = persistedFaDom.events.get("window:pointerdown");
+  assert.equal(typeof activation, "function");
+  activation();
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.ok(faResumeCalls >= 2, "Audio is retried after a user gesture");
+  assert.equal(persistedFaSounds.length, 1, "The first ordinary user interaction unlocks and plays a queued FA alert");
+  persistedFaUi.dispose();
   const probePixels = { ...notReadyEight, data: new Uint8ClampedArray(notReadyEight.data) },
     probeDom = dom(probePixels),
     probeVideo = probeDom.node("#sharePreview"),

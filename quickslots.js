@@ -114,7 +114,7 @@
         workerFailed = false,
         faAlert = null,
         faAudio = null,
-        faAudioResume = null,
+        pendingFaReadySound = false,
         faProbeCanvas = null,
         faProbeContext = null;
       try {
@@ -131,29 +131,28 @@
         try {
           const Audio = window?.AudioContext || window?.webkitAudioContext;
           if (Audio && !faAudio) faAudio = new Audio();
-          resumeFaAudio();
+          void resumeFaAudio().then((ready) => {
+            if (ready) playPendingFaReadySound();
+          });
         } catch {}
       }
       function resumeFaAudio() {
         if (!faAudio) return Promise.resolve(false);
         if (faAudio.state === "running") return Promise.resolve(true);
-        if (!faAudioResume) {
-          try {
-            faAudioResume = Promise.resolve(faAudio.resume?.())
-              .then(() => faAudio?.state === "running")
-              .catch(() => false)
-              .finally(() => { faAudioResume = null; });
-          } catch {
-            faAudioResume = Promise.resolve(false);
-          }
+        try {
+          // A resume attempted by background tracking can remain pending until
+          // a browser gesture. Do not deduplicate it: a later gesture must be
+          // allowed to call resume() again with active user activation.
+          return Promise.resolve(faAudio.resume?.())
+            .then(() => faAudio?.state === "running")
+            .catch(() => false);
+        } catch {
+          return Promise.resolve(false);
         }
-        return faAudioResume;
       }
-      function soundFaReady() {
-        if (!q("#faAlertSound")?.checked || !faAudio) return;
-        const play = () => {
-          if (!q("#faAlertSound")?.checked || !faAudio || faAudio.state !== "running") return;
-          try {
+      function playFaReadyTone() {
+        if (!q("#faAlertSound")?.checked || !faAudio || faAudio.state !== "running") return false;
+        try {
           const oscillator = faAudio.createOscillator(),
             gain = faAudio.createGain(),
             start = faAudio.currentTime;
@@ -166,10 +165,23 @@
           gain.connect(faAudio.destination);
           oscillator.start(start);
           oscillator.stop(start + 0.14);
-          } catch {}
-        };
-        if (faAudio.state === "running") play();
-        else void resumeFaAudio().then((ready) => { if (ready) play(); });
+          return true;
+        } catch {
+          return false;
+        }
+      }
+      function playPendingFaReadySound() {
+        if (!pendingFaReadySound || !q("#faAlertSound")?.checked) return false;
+        if (playFaReadyTone()) {
+          pendingFaReadySound = false;
+          return true;
+        }
+        return false;
+      }
+      function soundFaReady() {
+        if (!q("#faAlertSound")?.checked) return;
+        pendingFaReadySound = true;
+        if (!playPendingFaReadySound()) unlockFaAudio();
       }
       function configureFaSlot(index) {
         if (!live || !Number.isInteger(index) || index < 0 || index >= live.count)
@@ -556,8 +568,16 @@
       }
       q("#faAlertSound")?.addEventListener("change", () => {
         if (q("#faAlertSound").checked) unlockFaAudio();
-        else faAudio?.suspend?.();
+        else {
+          pendingFaReadySound = false;
+          faAudio?.suspend?.();
+        }
       });
+      const activateFaAudio = () => {
+        if (q("#faAlertSound")?.checked) unlockFaAudio();
+      };
+      window?.addEventListener?.("pointerdown", activateFaAudio, true);
+      window?.addEventListener?.("keydown", activateFaAudio, true);
       q("#trackItems")?.addEventListener("change", () => {
         if (!store) return;
         restart();
@@ -734,6 +754,8 @@
         dispose() {
           disposed = true;
           restart();
+          window?.removeEventListener?.("pointerdown", activateFaAudio, true);
+          window?.removeEventListener?.("keydown", activateFaAudio, true);
           getCapture()?.setFaTracking?.(false);
           faAudio?.close?.();
           faAudio = null;
