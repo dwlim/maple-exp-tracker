@@ -35,6 +35,7 @@
       ["other", "Other consumable"],
     ].map(([value, label]) => ({ value, label }));
     const FA_ALERT_KEY = "maple-track-fa-ready-alert-v1";
+    const FA_SOUND_KEY = "maple-track-fa-ready-sound-v1";
     const FA_VISUAL_TINT_KEY = "maple-track-fa-ready-visual-tint-v1";
     function classifyFaReadiness(image, box) {
       if (!image?.data || !box || image.width <= 0 || image.height <= 0)
@@ -121,6 +122,12 @@
       try {
         const saved = JSON.parse(storage?.getItem(FA_ALERT_KEY) || "null");
         if (validFaAlert(saved)) faAlert = saved;
+      } catch {}
+      try {
+        const savedSound = storage?.getItem(FA_SOUND_KEY),
+          soundControl = q("#faAlertSound");
+        if (soundControl && (savedSound === "true" || savedSound === "false"))
+          soundControl.checked = savedSound === "true";
       } catch {}
       try {
         const savedTint = storage?.getItem(FA_VISUAL_TINT_KEY);
@@ -573,7 +580,11 @@
         }
       }
       q("#faAlertSound")?.addEventListener("change", () => {
-        if (q("#faAlertSound").checked) unlockFaAudio();
+        const enabled = q("#faAlertSound").checked;
+        try {
+          storage?.setItem(FA_SOUND_KEY, String(enabled));
+        } catch {}
+        if (enabled) unlockFaAudio();
         else {
           pendingFaReadySound = false;
           faAudio?.suspend?.();

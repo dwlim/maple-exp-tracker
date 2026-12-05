@@ -427,6 +427,7 @@ assert.equal(Items.classifyFaReadiness(ambiguousEight, readinessLayout.slots[0].
   const faUi = Items.mount({ ...faDom, storage: faValuesStorage, getCapture: () => capture });
   await faUi.process(frame(eight), 1000);
   assert.equal(faUi.configureFaSlot(0), true);
+  assert.equal(faDom.node("#faAlertSound").checked, true, "Sound notifications default to enabled");
   assert.equal(faUi.sampleFaImage(notReadyEight, 2000), true);
   assert.equal(faUi.faAlert.phase, "not-ready", "First scan detects the red not-ready appearance automatically");
   assert.ok(faValues.get("maple-track-fa-ready-alert-v1"));
@@ -436,6 +437,20 @@ assert.equal(Items.classifyFaReadiness(ambiguousEight, readinessLayout.slots[0].
   assert.equal(faUi.faAlert.phase, "ready");
   assert.equal(faUi.faAlert.alerted, true, "Two white ready reads trigger the alert without manual calibration");
   assert.equal(faSounds.length, 1, "The ready transition plays one sound after audio unlock");
+  faDom.node("#faAlertSound").checked = false;
+  faDom.events.get("#faAlertSound:change")?.();
+  assert.equal(faValues.get("maple-track-fa-ready-sound-v1"), "false");
+  const soundPreferenceDom = dom(),
+    soundPreferenceUi = Items.mount({
+      ...soundPreferenceDom,
+      storage: faValuesStorage,
+      getCapture: () => capture,
+    });
+  assert.equal(soundPreferenceDom.node("#faAlertSound").checked, false, "The saved sound preference is restored on mount");
+  soundPreferenceDom.node("#faAlertSound").checked = true;
+  soundPreferenceDom.events.get("#faAlertSound:change")?.();
+  assert.equal(faValues.get("maple-track-fa-ready-sound-v1"), "true");
+  soundPreferenceUi.dispose();
   assert.equal(faDom.node("#faVisualTint").checked, true, "White FA-ready tint is enabled by default");
   faDom.node("#faVisualTint").checked = false;
   faDom.events.get("#faVisualTint:change")?.();
