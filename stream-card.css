@@ -460,6 +460,28 @@ body.stream-bottom-panel.stream-fa-ready .stream-panel header {
   box-shadow: inset 0 1px #f8fff9, inset 0 -2px #a7cfae;
   color: #315d3b;
   text-shadow: none;
+  animation: stream-fa-ready-header-pulse 900ms ease-in-out infinite alternate;
+}
+
+body.stream-bottom-panel.stream-fa-ready .stream-status::before {
+  animation: stream-fa-ready-dot-pulse 900ms ease-in-out infinite alternate;
+  transform-origin: center;
+}
+
+@keyframes stream-fa-ready-header-pulse {
+  from { filter: brightness(1) saturate(1); }
+  to { filter: brightness(1.2) saturate(1.15); }
+}
+
+@keyframes stream-fa-ready-dot-pulse {
+  from {
+    box-shadow: 0 0 0 1px #315b7f55, 0 0 3px 1px #6fbd72;
+    transform: scale(.92);
+  }
+  to {
+    box-shadow: 0 0 0 4px #91dc9a99, 0 0 14px 5px #40bf58;
+    transform: scale(1.18);
+  }
 }
 
 body.stream-bottom-panel.stream-fa-ready .stream-values,
@@ -475,5 +497,10 @@ body.stream-bottom-panel.stream-fa-ready .stream-metrics-line > div {
       inset 0 0 18px 5px rgba(90, 190, 115, .5),
       0 0 0 2px #8bdba2, 0 0 22px 7px rgba(55, 160, 80, .78),
       0 7px 16px #0008;
+  }
+
+  body.stream-bottom-panel.stream-fa-ready .stream-panel header,
+  body.stream-bottom-panel.stream-fa-ready .stream-status::before {
+    animation: none;
   }
 }
