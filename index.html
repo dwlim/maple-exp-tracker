@@ -8248,6 +8248,7 @@ return {detect,crop,anchors,percentageRegion};
       ["other", "Other consumable"],
     ].map(([value, label]) => ({ value, label }));
     const FA_ALERT_KEY = "maple-track-fa-ready-alert-v1";
+    const FA_AUTO_DETECT_KEY = "maple-track-fa-auto-detect-v1";
     const FA_SOUND_KEY = "maple-track-fa-ready-sound-v1";
     const FA_VISUAL_TINT_KEY = "maple-track-fa-ready-visual-tint-v1";
     function classifyFaReadiness(image, box) {
@@ -8328,6 +8329,8 @@ return {detect,crop,anchors,percentageRegion};
         lastCostSnapshotAt = Number.NEGATIVE_INFINITY,
         workerFailed = false,
         faAlert = null,
+        faAutoDetect = false,
+        faAutoSlots = new Map(),
         faAudio = null,
         pendingFaReadySound = false,
         lastFaVideoTime = null,
@@ -8340,6 +8343,9 @@ return {detect,crop,anchors,percentageRegion};
       try {
         const saved = JSON.parse(storage?.getItem(FA_ALERT_KEY) || "null");
         if (validFaAlert(saved)) faAlert = saved;
+      } catch {}
+      try {
+        faAutoDetect = storage?.getItem(FA_AUTO_DETECT_KEY) === "true";
       } catch {}
       try {
         const savedSound = storage?.getItem(FA_SOUND_KEY),
@@ -8368,7 +8374,7 @@ return {detect,crop,anchors,percentageRegion};
             : null;
         if (faRateLabel) {
           let label = "FA scan: off";
-          if (faAlert) {
+          if (faAlert || faAutoDetect) {
             if (!faHasSeenFrame) label = "FA scan: waiting for frames";
             else if (faFrameTimes.length === 0) label = "FA scan: 0.0 fps";
             else if (fps === null) label = "FA scan: measuring…";
@@ -8458,9 +8464,84 @@ return {detect,crop,anchors,percentageRegion};
         pendingFaReadySound = true;
         if (!playPendingFaReadySound()) unlockFaAudio();
       }
+      function setFaAutoStatus(message) {
+        const status = q("#faAutoStatus");
+        if (status) status.textContent = message;
+      }
+      function setFaAutoEnabled(enabled) {
+        faAutoDetect = enabled;
+        faAutoSlots.clear();
+        try {
+          storage?.setItem(FA_AUTO_DETECT_KEY, String(enabled));
+        } catch {}
+        if (enabled) {
+          unlockFaAudio();
+          lastFaVideoTime = null;
+          startFaRateMonitor();
+          getCapture()?.setFaTracking?.(true);
+          setFaAutoStatus("Watching quickslots. Wait for the FA icon to change from red to ready.");
+        } else if (!faAlert) {
+          getCapture()?.setFaTracking?.(false);
+          stopFaRateMonitor();
+          setFaAutoStatus("Auto-detection is off.");
+        }
+        render();
+      }
+      function startFaAutoDetect() {
+        if (!live) {
+          setFaAutoStatus("Share the game and wait for quickslots before starting auto-detection.");
+          return false;
+        }
+        if (faAlert) {
+          faAlert = null;
+          saveFaAlert();
+        }
+        setFaAutoEnabled(true);
+        return true;
+      }
+      function consumeAutoFaState(index, state) {
+        let progress = faAutoSlots.get(index);
+        if (!progress) {
+          progress = { state: null, streak: 0, sawNotReady: false, matched: false };
+          faAutoSlots.set(index, progress);
+        }
+        if (!state) {
+          progress.state = null;
+          progress.streak = 0;
+          return;
+        }
+        progress.streak = progress.state === state ? progress.streak + 1 : 1;
+        progress.state = state;
+        if (state === "not-ready" && progress.streak >= 3) progress.sawNotReady = true;
+        if (state === "ready" && progress.streak >= 3 && progress.sawNotReady)
+          progress.matched = true;
+      }
+      function finishFaAutoIfUnique(t) {
+        const candidates = [...faAutoSlots]
+          .filter(([, progress]) => progress.matched)
+          .map(([index]) => index);
+        if (candidates.length > 1) {
+          setFaAutoStatus("More than one slot matched. Auto-detection is waiting; use Track FA slot if needed.");
+          return false;
+        }
+        if (!candidates.length) {
+          setFaAutoStatus("Watching quickslots. Wait for the FA icon to change from red to ready.");
+          return false;
+        }
+        const index = candidates[0], kind = live?.kind;
+        setFaAutoEnabled(false);
+        setFaAutoStatus("FA detected in Slot " + (index + 1) + ". The ready alert is active.");
+        if (configureFaSlot(index)) observeFaState("ready", kind, t);
+        return true;
+      }
       function configureFaSlot(index) {
         if (!live || !Number.isInteger(index) || index < 0 || index >= live.count)
           return false;
+        if (faAutoDetect) {
+          faAutoDetect = false;
+          faAutoSlots.clear();
+          try { storage?.setItem(FA_AUTO_DETECT_KEY, "false"); } catch {}
+        }
         unlockFaAudio();
         faAlert = {
           kind: live.kind,
@@ -8498,25 +8579,47 @@ return {detect,crop,anchors,percentageRegion};
         return true;
       }
       function sampleFaImage(image, t = now()) {
+        if (faAutoDetect && live && live.kind === drawnKind) {
+          for (let index = 0; index < live.count; index++) {
+            const slot = live.slots[index];
+            if (!slot || store?.state.items.some((item) => item.slot === index) ||
+                Icon.clearlyEmpty(image, slot.box)) continue;
+            consumeAutoFaState(index, classifyFaReadiness(image, slot.box));
+          }
+          return finishFaAutoIfUnique(t);
+        }
         if (!faAlert || !live || faAlert.kind !== live.kind) return false;
         const slot = live.slots[faAlert.slot];
         return slot && observeFaState(classifyFaReadiness(image, slot.box), live.kind, t);
       }
       function sampleFaFrame(t = now()) {
-        if (!faAlert || !live || !video || video.readyState < 2 || !video.videoWidth || faAlert.kind !== live.kind)
+        if ((!faAlert && !faAutoDetect) || !live || !video || video.readyState < 2 || !video.videoWidth ||
+            (faAlert && faAlert.kind !== live.kind))
           return false;
         const frameTime = video.currentTime;
         if (Number.isFinite(frameTime) && frameTime === lastFaVideoTime) return false;
         lastFaVideoTime = Number.isFinite(frameTime) ? frameTime : null;
         recordFaFrame(t);
-        const slot = live.slots[faAlert.slot];
-        if (!slot) return false;
         try {
           if (!faProbeCanvas) {
             faProbeCanvas = document.createElement("canvas");
             faProbeCanvas.width = faProbeCanvas.height = 32;
             faProbeContext = faProbeCanvas.getContext("2d", { willReadFrequently: true });
           }
+          if (faAutoDetect) {
+            for (let index = 0; index < live.count; index++) {
+              const slot = live.slots[index];
+              if (!slot || store?.state.items.some((item) => item.slot === index)) continue;
+              faProbeContext.drawImage(video, slot.box.x, slot.box.y, slot.box.w, slot.box.h, 0, 0, 32, 32);
+              const image = faProbeContext.getImageData(0, 0, 32, 32),
+                box = { x: 0, y: 0, w: image.width, h: image.height };
+              if (!Icon.clearlyEmpty(image, box))
+                consumeAutoFaState(index, classifyFaReadiness(image, box));
+            }
+            return finishFaAutoIfUnique(t);
+          }
+          const slot = live.slots[faAlert.slot];
+          if (!slot) return false;
           faProbeContext.drawImage(video, slot.box.x, slot.box.y, slot.box.w, slot.box.h, 0, 0, 32, 32);
           const image = faProbeContext.getImageData(0, 0, 32, 32);
           return observeFaState(
@@ -8710,6 +8813,7 @@ return {detect,crop,anchors,percentageRegion};
           faButton.type = "button";
           faButton.className = "btn quickslot-fa-button";
           faButton.addEventListener("click", () => {
+            if (faAutoDetect) setFaAutoEnabled(false);
             if (faAlert?.kind === drawnKind && faAlert.slot === index) {
               faAlert = null;
               stopFaRateMonitor();
@@ -8743,6 +8847,11 @@ return {detect,crop,anchors,percentageRegion};
       }
       function render(forceSnapshot = false) {
         if (!q("#quickslotItems")) return;
+        const autoButton = q("#autoDetectFa");
+        if (autoButton) {
+          autoButton.textContent = faAutoDetect ? "Stop auto-detection" : "Auto-detect FA slot";
+          autoButton.disabled = !live && !faAutoDetect;
+        }
         const snapshotTime = now();
         if (forceSnapshot || snapshotTime - lastCostSnapshotAt >= 10000) {
           try {
@@ -8846,6 +8955,10 @@ return {detect,crop,anchors,percentageRegion};
           faAudio?.suspend?.();
         }
       });
+      q("#autoDetectFa")?.addEventListener("click", () => {
+        if (faAutoDetect) setFaAutoEnabled(false);
+        else startFaAutoDetect();
+      });
       q("#faVisualTint")?.addEventListener("change", () => {
         try {
           storage?.setItem(FA_VISUAL_TINT_KEY, String(q("#faVisualTint").checked));
@@ -8854,8 +8967,11 @@ return {detect,crop,anchors,percentageRegion};
       const activateFaAudio = () => {
         if (q("#faAlertSound")?.checked) unlockFaAudio();
       };
-      if (faAlert) startFaRateMonitor();
+      if (faAlert || faAutoDetect) startFaRateMonitor();
       else updateFaScanRate();
+      setFaAutoStatus(faAutoDetect
+        ? "Auto-detection is on. Share the game and wait for an FA cooldown cycle."
+        : "Auto-detection is off.");
       window?.addEventListener?.("pointerdown", activateFaAudio, true);
       window?.addEventListener?.("keydown", activateFaAudio, true);
       q("#trackItems")?.addEventListener("change", () => {
@@ -9018,6 +9134,10 @@ return {detect,crop,anchors,percentageRegion};
         get faAlert() {
           return faAlert ? { ...faAlert } : null;
         },
+        get faAutoDetect() {
+          return faAutoDetect;
+        },
+        startFaAutoDetect,
         assignSlot,
         process,
         render,
@@ -9037,6 +9157,8 @@ return {detect,crop,anchors,percentageRegion};
           window?.removeEventListener?.("pointerdown", activateFaAudio, true);
           window?.removeEventListener?.("keydown", activateFaAudio, true);
           getCapture()?.setFaTracking?.(false);
+          faAutoDetect = false;
+          faAutoSlots.clear();
           stopFaRateMonitor();
           faAudio?.close?.();
           faAudio = null;
@@ -9213,7 +9335,7 @@ return {detect,crop,anchors,percentageRegion};
           clearInterval: window.clearInterval.bind(window),
         },
       });
-      if (items.faAlert) capture.setFaTracking(true);
+      if (items.faAlert || items.faAutoDetect) capture.setFaTracking(true);
       const on = (id, fn) => q(id)?.addEventListener("click", fn);
       const controls = q(".floating-controls"),
         controlsToggleIcon = q("#controlsToggleIcon");
@@ -9531,7 +9653,8 @@ return {detect,crop,anchors,percentageRegion};
 <p>Assign potion types in the detected 8- or 12-slot panel. Leave skills and empty slots untracked.</p>
 <div class="items-controls"><label><input type="checkbox" id="trackItems" disabled> Track potion counts</label><label><input type="checkbox" id="faAlertSound" checked> Sound on FA ready</label><label><input type="checkbox" id="faVisualTint" checked> Glow card green when FA is ready</label><button class="btn" id="rescanItems">Rescan quickslots</button><button class="btn" id="resetItems">Reset potion usage</button></div>
 <p id="itemTrackingState" role="status" aria-live="polite">Keep the quickslots and bottom HUD visible.</p>
-<p id="faAlertHelp" class="subtle">Choose “Track FA slot” once. Maple Track detects the slot’s red not-ready and white ready states automatically and samples each new frame. <span id="faScanRate" class="tag" role="status" aria-live="polite">FA scan: off</span></p>
+<p id="faAlertHelp" class="subtle">Auto-detect the FA quickslot from one cooldown cycle; it will lock onto the slot after seeing its red not-ready state turn ready. You can still select a slot manually below. <span id="faScanRate" class="tag" role="status" aria-live="polite">FA scan: off</span></p>
+<div class="items-controls"><button class="btn" id="autoDetectFa" type="button">Auto-detect FA slot</button><span id="faAutoStatus" class="subtle" role="status" aria-live="polite">Auto-detection is off.</span></div>
 <div class="quickslot-grid-wrap"><div class="quickslot-grid" id="quickslotGrid" aria-label="Detected quickslot assignments"></div></div>
 <p id="itemsEmpty">Share your game window to see its quickslots here.</p>
 <details class="item-help"><summary>How potion usage is tracked</summary><p>Counts update every 10 seconds. Decreases count as use; refills are tracked separately. Replacing or moving stacks can look like use, so reset after inventory changes. Rates need 30 seconds of valid readings and exclude pauses and long gaps. Unreadable counts keep the last value. The 8- and 12-slot layouts save separately; New session resets both.</p><p>Costs estimate items/hour × mesos/item. Defaults use <a href="https://meowdb.com/msclassic/npc-shops" target="_blank" rel="noopener noreferrer">NPC purchase prices</a>; edit a slot for your price or enter 0 for free items. Unknown prices stay blank. Combined HP/MP costs are split evenly.</p></details>

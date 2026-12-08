@@ -35,6 +35,7 @@
       ["other", "Other consumable"],
     ].map(([value, label]) => ({ value, label }));
     const FA_ALERT_KEY = "maple-track-fa-ready-alert-v1";
+    const FA_AUTO_DETECT_KEY = "maple-track-fa-auto-detect-v1";
     const FA_SOUND_KEY = "maple-track-fa-ready-sound-v1";
     const FA_VISUAL_TINT_KEY = "maple-track-fa-ready-visual-tint-v1";
     function classifyFaReadiness(image, box) {
@@ -115,6 +116,8 @@
         lastCostSnapshotAt = Number.NEGATIVE_INFINITY,
         workerFailed = false,
         faAlert = null,
+        faAutoDetect = false,
+        faAutoSlots = new Map(),
         faAudio = null,
         pendingFaReadySound = false,
         lastFaVideoTime = null,
@@ -127,6 +130,9 @@
       try {
         const saved = JSON.parse(storage?.getItem(FA_ALERT_KEY) || "null");
         if (validFaAlert(saved)) faAlert = saved;
+      } catch {}
+      try {
+        faAutoDetect = storage?.getItem(FA_AUTO_DETECT_KEY) === "true";
       } catch {}
       try {
         const savedSound = storage?.getItem(FA_SOUND_KEY),
@@ -155,7 +161,7 @@
             : null;
         if (faRateLabel) {
           let label = "FA scan: off";
-          if (faAlert) {
+          if (faAlert || faAutoDetect) {
             if (!faHasSeenFrame) label = "FA scan: waiting for frames";
             else if (faFrameTimes.length === 0) label = "FA scan: 0.0 fps";
             else if (fps === null) label = "FA scan: measuring…";
@@ -245,9 +251,84 @@
         pendingFaReadySound = true;
         if (!playPendingFaReadySound()) unlockFaAudio();
       }
+      function setFaAutoStatus(message) {
+        const status = q("#faAutoStatus");
+        if (status) status.textContent = message;
+      }
+      function setFaAutoEnabled(enabled) {
+        faAutoDetect = enabled;
+        faAutoSlots.clear();
+        try {
+          storage?.setItem(FA_AUTO_DETECT_KEY, String(enabled));
+        } catch {}
+        if (enabled) {
+          unlockFaAudio();
+          lastFaVideoTime = null;
+          startFaRateMonitor();
+          getCapture()?.setFaTracking?.(true);
+          setFaAutoStatus("Watching quickslots. Wait for the FA icon to change from red to ready.");
+        } else if (!faAlert) {
+          getCapture()?.setFaTracking?.(false);
+          stopFaRateMonitor();
+          setFaAutoStatus("Auto-detection is off.");
+        }
+        render();
+      }
+      function startFaAutoDetect() {
+        if (!live) {
+          setFaAutoStatus("Share the game and wait for quickslots before starting auto-detection.");
+          return false;
+        }
+        if (faAlert) {
+          faAlert = null;
+          saveFaAlert();
+        }
+        setFaAutoEnabled(true);
+        return true;
+      }
+      function consumeAutoFaState(index, state) {
+        let progress = faAutoSlots.get(index);
+        if (!progress) {
+          progress = { state: null, streak: 0, sawNotReady: false, matched: false };
+          faAutoSlots.set(index, progress);
+        }
+        if (!state) {
+          progress.state = null;
+          progress.streak = 0;
+          return;
+        }
+        progress.streak = progress.state === state ? progress.streak + 1 : 1;
+        progress.state = state;
+        if (state === "not-ready" && progress.streak >= 3) progress.sawNotReady = true;
+        if (state === "ready" && progress.streak >= 3 && progress.sawNotReady)
+          progress.matched = true;
+      }
+      function finishFaAutoIfUnique(t) {
+        const candidates = [...faAutoSlots]
+          .filter(([, progress]) => progress.matched)
+          .map(([index]) => index);
+        if (candidates.length > 1) {
+          setFaAutoStatus("More than one slot matched. Auto-detection is waiting; use Track FA slot if needed.");
+          return false;
+        }
+        if (!candidates.length) {
+          setFaAutoStatus("Watching quickslots. Wait for the FA icon to change from red to ready.");
+          return false;
+        }
+        const index = candidates[0], kind = live?.kind;
+        setFaAutoEnabled(false);
+        setFaAutoStatus("FA detected in Slot " + (index + 1) + ". The ready alert is active.");
+        if (configureFaSlot(index)) observeFaState("ready", kind, t);
+        return true;
+      }
       function configureFaSlot(index) {
         if (!live || !Number.isInteger(index) || index < 0 || index >= live.count)
           return false;
+        if (faAutoDetect) {
+          faAutoDetect = false;
+          faAutoSlots.clear();
+          try { storage?.setItem(FA_AUTO_DETECT_KEY, "false"); } catch {}
+        }
         unlockFaAudio();
         faAlert = {
           kind: live.kind,
@@ -285,25 +366,47 @@
         return true;
       }
       function sampleFaImage(image, t = now()) {
+        if (faAutoDetect && live && live.kind === drawnKind) {
+          for (let index = 0; index < live.count; index++) {
+            const slot = live.slots[index];
+            if (!slot || store?.state.items.some((item) => item.slot === index) ||
+                Icon.clearlyEmpty(image, slot.box)) continue;
+            consumeAutoFaState(index, classifyFaReadiness(image, slot.box));
+          }
+          return finishFaAutoIfUnique(t);
+        }
         if (!faAlert || !live || faAlert.kind !== live.kind) return false;
         const slot = live.slots[faAlert.slot];
         return slot && observeFaState(classifyFaReadiness(image, slot.box), live.kind, t);
       }
       function sampleFaFrame(t = now()) {
-        if (!faAlert || !live || !video || video.readyState < 2 || !video.videoWidth || faAlert.kind !== live.kind)
+        if ((!faAlert && !faAutoDetect) || !live || !video || video.readyState < 2 || !video.videoWidth ||
+            (faAlert && faAlert.kind !== live.kind))
           return false;
         const frameTime = video.currentTime;
         if (Number.isFinite(frameTime) && frameTime === lastFaVideoTime) return false;
         lastFaVideoTime = Number.isFinite(frameTime) ? frameTime : null;
         recordFaFrame(t);
-        const slot = live.slots[faAlert.slot];
-        if (!slot) return false;
         try {
           if (!faProbeCanvas) {
             faProbeCanvas = document.createElement("canvas");
             faProbeCanvas.width = faProbeCanvas.height = 32;
             faProbeContext = faProbeCanvas.getContext("2d", { willReadFrequently: true });
           }
+          if (faAutoDetect) {
+            for (let index = 0; index < live.count; index++) {
+              const slot = live.slots[index];
+              if (!slot || store?.state.items.some((item) => item.slot === index)) continue;
+              faProbeContext.drawImage(video, slot.box.x, slot.box.y, slot.box.w, slot.box.h, 0, 0, 32, 32);
+              const image = faProbeContext.getImageData(0, 0, 32, 32),
+                box = { x: 0, y: 0, w: image.width, h: image.height };
+              if (!Icon.clearlyEmpty(image, box))
+                consumeAutoFaState(index, classifyFaReadiness(image, box));
+            }
+            return finishFaAutoIfUnique(t);
+          }
+          const slot = live.slots[faAlert.slot];
+          if (!slot) return false;
           faProbeContext.drawImage(video, slot.box.x, slot.box.y, slot.box.w, slot.box.h, 0, 0, 32, 32);
           const image = faProbeContext.getImageData(0, 0, 32, 32);
           return observeFaState(
@@ -497,6 +600,7 @@
           faButton.type = "button";
           faButton.className = "btn quickslot-fa-button";
           faButton.addEventListener("click", () => {
+            if (faAutoDetect) setFaAutoEnabled(false);
             if (faAlert?.kind === drawnKind && faAlert.slot === index) {
               faAlert = null;
               stopFaRateMonitor();
@@ -530,6 +634,11 @@
       }
       function render(forceSnapshot = false) {
         if (!q("#quickslotItems")) return;
+        const autoButton = q("#autoDetectFa");
+        if (autoButton) {
+          autoButton.textContent = faAutoDetect ? "Stop auto-detection" : "Auto-detect FA slot";
+          autoButton.disabled = !live && !faAutoDetect;
+        }
         const snapshotTime = now();
         if (forceSnapshot || snapshotTime - lastCostSnapshotAt >= 10000) {
           try {
@@ -633,6 +742,10 @@
           faAudio?.suspend?.();
         }
       });
+      q("#autoDetectFa")?.addEventListener("click", () => {
+        if (faAutoDetect) setFaAutoEnabled(false);
+        else startFaAutoDetect();
+      });
       q("#faVisualTint")?.addEventListener("change", () => {
         try {
           storage?.setItem(FA_VISUAL_TINT_KEY, String(q("#faVisualTint").checked));
@@ -641,8 +754,11 @@
       const activateFaAudio = () => {
         if (q("#faAlertSound")?.checked) unlockFaAudio();
       };
-      if (faAlert) startFaRateMonitor();
+      if (faAlert || faAutoDetect) startFaRateMonitor();
       else updateFaScanRate();
+      setFaAutoStatus(faAutoDetect
+        ? "Auto-detection is on. Share the game and wait for an FA cooldown cycle."
+        : "Auto-detection is off.");
       window?.addEventListener?.("pointerdown", activateFaAudio, true);
       window?.addEventListener?.("keydown", activateFaAudio, true);
       q("#trackItems")?.addEventListener("change", () => {
@@ -805,6 +921,10 @@
         get faAlert() {
           return faAlert ? { ...faAlert } : null;
         },
+        get faAutoDetect() {
+          return faAutoDetect;
+        },
+        startFaAutoDetect,
         assignSlot,
         process,
         render,
@@ -824,6 +944,8 @@
           window?.removeEventListener?.("pointerdown", activateFaAudio, true);
           window?.removeEventListener?.("keydown", activateFaAudio, true);
           getCapture()?.setFaTracking?.(false);
+          faAutoDetect = false;
+          faAutoSlots.clear();
           stopFaRateMonitor();
           faAudio?.close?.();
           faAudio = null;

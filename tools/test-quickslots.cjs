@@ -589,6 +589,53 @@ for (const [source, expected] of [[notReadyEight, "not-ready"], [readyEight, "re
   assert.equal(probeUi.sampleFaFrame(23050), false, "The same video frame is never sampled twice");
   assert.equal(probeUi.faAlert.alerted, true, "the first ready slot-only crop triggers the alert");
   probeUi.dispose();
+  const autoDom = dom(),
+    autoStorage = new Map(),
+    autoUi = Items.mount({
+      ...autoDom,
+      storage: {
+        getItem: (key) => autoStorage.get(key) || null,
+        setItem: (key, value) => autoStorage.set(key, value),
+      },
+      getCapture: () => capture,
+    });
+  await autoUi.process(frame(eight), 1000);
+  assert.equal(autoUi.startFaAutoDetect(), true);
+  assert.equal(autoUi.faAutoDetect, true);
+  assert.equal(autoStorage.get("maple-track-fa-auto-detect-v1"), "true");
+  function autoFaFrame(slotIndex, color) {
+    const image = { ...eight, data: new Uint8ClampedArray(eight.data) };
+    for (const slot of readinessLayout.slots) {
+      const box = slot.box,
+        x0 = Math.floor(box.x + box.w * 0.16),
+        x1 = Math.ceil(box.x + box.w * 0.84),
+        y0 = Math.floor(box.y + box.h * 0.18),
+        y1 = Math.ceil(box.y + box.h * 0.70),
+        paint = slot.index === slotIndex ? color : [20, 20, 20];
+      for (let y = y0; y < y1; y++)
+        for (let x = x0; x < x1; x++) {
+          const p = (y * image.width + x) * 4;
+          const animatedDetail = slot.index === slotIndex && color[0] > 220 && (x + y) % 10 === 0;
+          image.data[p] = animatedDetail ? 30 : paint[0];
+          image.data[p + 1] = animatedDetail ? 100 : paint[1];
+          image.data[p + 2] = animatedDetail ? 190 : paint[2];
+          image.data[p + 3] = 255;
+        }
+    }
+    return image;
+  }
+  const autoRed = autoFaFrame(2, [210, 35, 35]),
+    autoWhite = autoFaFrame(2, [230, 230, 230]);
+  for (let i = 0; i < 3; i++) autoUi.sampleFaImage(autoRed, 2000 + i * 50);
+  assert.equal(autoUi.faAlert, null, "Auto-detection waits for a ready transition after a confirmed cooldown state");
+  for (let i = 0; i < 3; i++) autoUi.sampleFaImage(autoWhite, 2200 + i * 50);
+  assert.equal(autoUi.faAutoDetect, false, "Auto-detection stops scanning after a unique match");
+  assert.equal(autoUi.faAlert?.slot, 2, "The matching quickslot is selected automatically");
+  assert.equal(autoUi.faAlert?.phase, "ready");
+  assert.equal(autoUi.faAlert?.alerted, true);
+  assert.equal(autoStorage.get("maple-track-fa-auto-detect-v1"), "false");
+  assert.match(autoDom.node("#faAutoStatus").textContent, /Slot 3/);
+  autoUi.dispose();
   const a = Items.createStore({ storage, key: "profile-a" }),
     b = Items.createStore({ storage, key: "profile-b" });
   a.add("A", region, 1000, 1000, null, { slot: 0, potionType: "red" });
