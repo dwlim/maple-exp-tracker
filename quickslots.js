@@ -116,6 +116,7 @@
         faAlert = null,
         faAudio = null,
         pendingFaReadySound = false,
+        lastFaVideoTime = null,
         faProbeCanvas = null,
         faProbeContext = null;
       try {
@@ -206,6 +207,7 @@
           alerted: false,
           lastSampleAt: null,
         };
+        lastFaVideoTime = null;
         saveFaAlert();
         getCapture()?.setFaTracking?.(true);
         render();
@@ -240,18 +242,21 @@
       function sampleFaFrame(t = now()) {
         if (!faAlert || !live || !video || video.readyState < 2 || !video.videoWidth || faAlert.kind !== live.kind)
           return false;
+        const frameTime = video.currentTime;
+        if (Number.isFinite(frameTime) && frameTime === lastFaVideoTime) return false;
+        lastFaVideoTime = Number.isFinite(frameTime) ? frameTime : null;
         const slot = live.slots[faAlert.slot];
         if (!slot) return false;
         try {
           if (!faProbeCanvas) {
             faProbeCanvas = document.createElement("canvas");
-            faProbeCanvas.width = faProbeCanvas.height = 48;
+            faProbeCanvas.width = faProbeCanvas.height = 32;
             faProbeContext = faProbeCanvas.getContext("2d", { willReadFrequently: true });
           }
-          faProbeContext.drawImage(video, slot.box.x, slot.box.y, slot.box.w, slot.box.h, 0, 0, 48, 48);
-          const image = faProbeContext.getImageData(0, 0, 48, 48);
+          faProbeContext.drawImage(video, slot.box.x, slot.box.y, slot.box.w, slot.box.h, 0, 0, 32, 32);
+          const image = faProbeContext.getImageData(0, 0, 32, 32);
           return observeFaState(
-            classifyFaReadiness(image, { x: 0, y: 0, w: 48, h: 48 }),
+            classifyFaReadiness(image, { x: 0, y: 0, w: image.width, h: image.height }),
             live.kind,
             t,
           );

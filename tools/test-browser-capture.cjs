@@ -145,9 +145,14 @@ function fixture(
 (async () => {
   let stopped = 0,
     ended;
-  const track = {
+  const constraintRequests = [],
+    track = {
       stop() {
         stopped++;
+      },
+      applyConstraints(constraints) {
+        constraintRequests.push(constraints);
+        return Promise.resolve();
       },
       addEventListener(event, fn) {
         assert.equal(event, "ended");
@@ -158,6 +163,7 @@ function fixture(
   const f = fixture(async (options) => {
     assert.equal(options.audio, false);
     assert.equal(options.video.displaySurface, "window");
+    assert.deepEqual(options.video.frameRate, { ideal: 5, max: 30 }, "Normal tracking requests a low capture rate");
     return stream;
   });
   await f.c.connect();
@@ -180,10 +186,12 @@ function fixture(
   assert.equal(f.processedItems, 1, "a map-change read skips unrelated quickslot OCR");
   assert.equal(f.dropReads.length, 0, "paused pickup tracking never schedules pickup OCR");
   f.c.setFaTracking(true);
-  assert.equal(f.intervals[2].ms, 50, "FA tracking adds a dedicated 20Hz selected-slot probe");
+  assert.deepEqual(constraintRequests.at(-1), { frameRate: { ideal: 20, max: 30 } }, "FA tracking boosts capture to 20fps");
+  assert.equal(f.intervals[2].ms, 50, "FA fallback samples at 20Hz");
   f.intervals[2].fn();
   assert.equal(f.faSamples, 1, "the high-rate timer invokes only the FA sampler");
   f.c.setFaTracking(false);
+  assert.deepEqual(constraintRequests.at(-1), { frameRate: { ideal: 5, max: 30 } }, "Disabling FA restores low-power capture");
   f.intervals[1].fn();
   await flush();
   assert.equal(f.captured, 2, "the probe does not continuously request OCR after a change");
@@ -198,6 +206,30 @@ function fixture(
     [3, 1, 2],
     "stop clears the active scan timers",
   );
+  let nextVideoFrame, videoFrameId = 0;
+  const presentedFrameCallbacks = [];
+  const frameDriven = fixture(async () => stream);
+  frameDriven.video.requestVideoFrameCallback = (callback) => {
+    nextVideoFrame = callback;
+    presentedFrameCallbacks.push(callback);
+    return ++videoFrameId;
+  };
+  frameDriven.video.cancelVideoFrameCallback = (id) => {
+    if (id === videoFrameId) nextVideoFrame = null;
+  };
+  await frameDriven.c.connect();
+  frameDriven.c.setFaTracking(true);
+  assert.equal(frameDriven.intervals.length, 2, "Video-frame callbacks avoid an extra polling timer");
+  const firstPresentedFrame = nextVideoFrame;
+  firstPresentedFrame(0, { mediaTime: 1 });
+  assert.equal(frameDriven.faSamples, 1);
+  assert.equal(presentedFrameCallbacks.length, 2, "The sampler schedules itself for the next presented frame");
+  const stalePresentedFrame = nextVideoFrame;
+  frameDriven.c.setFaTracking(false);
+  assert.equal(nextVideoFrame, null, "Disabling FA cancels the pending video-frame callback");
+  stalePresentedFrame(0, { mediaTime: 1.05 });
+  assert.equal(frameDriven.faSamples, 1, "A queued callback cannot sample after FA tracking is disabled");
+  assert.deepEqual(constraintRequests.at(-1), { frameRate: { ideal: 5, max: 30 } });
   const pickup = fixture(async () => stream, { pickupTrackingEnabled: true });
   await pickup.c.connect();
   assert.deepEqual(

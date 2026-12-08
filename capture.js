@@ -24,6 +24,9 @@
     const PICKUP_TRACKING_ENABLED = pickupTrackingEnabled,
       FULL_SCAN_INTERVAL_MS = 10000,
       FA_SCAN_INTERVAL_MS = 50,
+      FA_CAPTURE_FRAME_RATE = 20,
+      DEFAULT_CAPTURE_FRAME_RATE = 5,
+      MAX_CAPTURE_FRAME_RATE = 30,
       MAP_HEADER_POLL_INTERVAL_MS = 2000,
       DROP_FEED_POLL_INTERVAL_MS = 100,
       SESSION_IDLE_RESET_MS = 15 * 60 * 1000,
@@ -46,6 +49,9 @@
       dropProbeHeight = 0,
       dropImageCanvas = null,
       lastDropVideoTime = null,
+      faVideoFrameCallback = null,
+      faRateTrack = null,
+      faRateBoosted = false,
       generation = 0,
       busy = false,
       connecting = false,
@@ -69,7 +75,12 @@
       timers.clearInterval(mapTimer);
       timers.clearInterval(dropFeedTimer);
       timers.clearInterval(faTimer);
+      if (faVideoFrameCallback !== null)
+        video.cancelVideoFrameCallback?.(faVideoFrameCallback);
       timer = mapTimer = dropFeedTimer = faTimer = null;
+      faVideoFrameCallback = null;
+      faRateTrack = null;
+      faRateBoosted = false;
       if (mapProbeCanvas) {
         mapProbeCanvas.width = 0;
         mapProbeCanvas.height = 0;
@@ -107,14 +118,44 @@
     }
     function syncFaTimer() {
       const shouldRun = !!(faTracking && stream && !session.state.paused && onFaFrame);
+      const track = stream?.getVideoTracks?.()[0];
+      if (track !== faRateTrack) {
+        faRateTrack = track || null;
+        faRateBoosted = false;
+      }
+      if (track?.applyConstraints && faRateBoosted !== shouldRun) {
+        faRateBoosted = shouldRun;
+        try {
+          void Promise.resolve(track.applyConstraints({
+            frameRate: {
+              ideal: shouldRun ? FA_CAPTURE_FRAME_RATE : DEFAULT_CAPTURE_FRAME_RATE,
+              max: MAX_CAPTURE_FRAME_RATE,
+            },
+          })).catch(() => {});
+        } catch {}
+      }
       if (!shouldRun) {
         if (faTimer !== null) timers.clearInterval(faTimer);
         faTimer = null;
-      } else if (faTimer === null) {
-        faTimer = timers.setInterval(() => {
-          if (stream && !session.state.paused && video.readyState >= 2 && video.videoWidth)
+        if (faVideoFrameCallback !== null)
+          video.cancelVideoFrameCallback?.(faVideoFrameCallback);
+        faVideoFrameCallback = null;
+      } else if (faTimer === null && faVideoFrameCallback === null) {
+        if (typeof video.requestVideoFrameCallback === "function") {
+          const sampleNextFrame = () => {
+            faVideoFrameCallback = null;
+            if (!faTracking || !stream || session.state.paused || !video.videoWidth) return;
             onFaFrame(now());
-        }, FA_SCAN_INTERVAL_MS);
+            if (faTracking && stream && !session.state.paused)
+              faVideoFrameCallback = video.requestVideoFrameCallback(sampleNextFrame);
+          };
+          faVideoFrameCallback = video.requestVideoFrameCallback(sampleNextFrame);
+        } else {
+          faTimer = timers.setInterval(() => {
+            if (stream && !session.state.paused && video.readyState >= 2 && video.videoWidth)
+              onFaFrame(now());
+          }, FA_SCAN_INTERVAL_MS);
+        }
       }
     }
     function setFaTracking(enabled) {
@@ -432,7 +473,7 @@
             displaySurface: "window",
             width: { ideal: 3840 },
             height: { ideal: 2160 },
-            frameRate: { ideal: 5, max: 10 },
+            frameRate: { ideal: DEFAULT_CAPTURE_FRAME_RATE, max: MAX_CAPTURE_FRAME_RATE },
           },
           audio: false,
         });

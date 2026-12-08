@@ -577,10 +577,11 @@ for (const [source, expected] of [[notReadyEight, "not-ready"], [readyEight, "re
   });
   await probeUi.process(frame(eight), 1000);
   assert.equal(probeUi.configureFaSlot(0), true);
-  assert.equal(probeUi.sampleFaFrame(2000), true, "10Hz probe reads the selected slot crop");
+  assert.equal(probeUi.sampleFaFrame(2000), true, "FA probe reads the selected slot crop");
   probePixels.data.set(readyEight.data);
+  probeVideo.currentTime = 2;
   assert.equal(probeUi.sampleFaFrame(12000), true);
-  assert.equal(probeUi.sampleFaFrame(12100), false);
+  assert.equal(probeUi.sampleFaFrame(12050), false, "The same video frame is never sampled twice");
   assert.equal(probeUi.faAlert.alerted, true, "the first ready slot-only crop triggers the alert");
   probeUi.dispose();
   const a = Items.createStore({ storage, key: "profile-a" }),
