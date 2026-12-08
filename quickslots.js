@@ -99,7 +99,8 @@
         profiles = new Map(),
         cards = new Map(),
         cache = new Map(),
-        emptyFrames = new Map();
+        emptyFrames = new Map(),
+        faRateLabel = q("#faScanRate");
       let store = null,
         live = null,
         last = null,
@@ -117,6 +118,10 @@
         faAudio = null,
         pendingFaReadySound = false,
         lastFaVideoTime = null,
+        faFrameTimes = [],
+        faHasSeenFrame = false,
+        lastFaRateUpdateAt = Number.NEGATIVE_INFINITY,
+        faRateTimer = null,
         faProbeCanvas = null,
         faProbeContext = null;
       try {
@@ -140,6 +145,50 @@
           else storage?.setItem(FA_ALERT_KEY, "null");
         } catch {}
       };
+      function updateFaScanRate(t = now()) {
+        const cutoff = t - 1000;
+        while (faFrameTimes.length && faFrameTimes[0] < cutoff) faFrameTimes.shift();
+        const first = faFrameTimes[0],
+          lastFrame = faFrameTimes[faFrameTimes.length - 1],
+          fps = faFrameTimes.length > 1 && lastFrame > first
+            ? (faFrameTimes.length - 1) * 1000 / (lastFrame - first)
+            : null;
+        if (faRateLabel) {
+          let label = "FA scan: off";
+          if (faAlert) {
+            if (!faHasSeenFrame) label = "FA scan: waiting for frames";
+            else if (faFrameTimes.length === 0) label = "FA scan: 0.0 fps";
+            else if (fps === null) label = "FA scan: measuring…";
+            else label = "FA scan: " + fps.toFixed(1) + " fps";
+          }
+          faRateLabel.textContent = label;
+        }
+      }
+      function stopFaRateMonitor() {
+        if (faRateTimer !== null) window?.clearInterval?.(faRateTimer);
+        faRateTimer = null;
+        faFrameTimes = [];
+        faHasSeenFrame = false;
+        lastFaVideoTime = null;
+        updateFaScanRate();
+      }
+      function startFaRateMonitor() {
+        faFrameTimes = [];
+        faHasSeenFrame = false;
+        lastFaRateUpdateAt = Number.NEGATIVE_INFINITY;
+        updateFaScanRate();
+        if (faRateTimer === null)
+          faRateTimer = window?.setInterval?.(() => updateFaScanRate(), 500) ?? null;
+      }
+      function recordFaFrame(t) {
+        faHasSeenFrame = true;
+        faFrameTimes.push(t);
+        while (faFrameTimes.length && faFrameTimes[0] < t - 1000) faFrameTimes.shift();
+        if (t - lastFaRateUpdateAt >= 250) {
+          lastFaRateUpdateAt = t;
+          updateFaScanRate(t);
+        }
+      }
       function unlockFaAudio() {
         try {
           const Audio = window?.AudioContext || window?.webkitAudioContext;
@@ -208,6 +257,7 @@
           lastSampleAt: null,
         };
         lastFaVideoTime = null;
+        startFaRateMonitor();
         saveFaAlert();
         getCapture()?.setFaTracking?.(true);
         render();
@@ -245,6 +295,7 @@
         const frameTime = video.currentTime;
         if (Number.isFinite(frameTime) && frameTime === lastFaVideoTime) return false;
         lastFaVideoTime = Number.isFinite(frameTime) ? frameTime : null;
+        recordFaFrame(t);
         const slot = live.slots[faAlert.slot];
         if (!slot) return false;
         try {
@@ -448,6 +499,7 @@
           faButton.addEventListener("click", () => {
             if (faAlert?.kind === drawnKind && faAlert.slot === index) {
               faAlert = null;
+              stopFaRateMonitor();
               saveFaAlert();
               getCapture()?.setFaTracking?.(false);
               render();
@@ -589,6 +641,8 @@
       const activateFaAudio = () => {
         if (q("#faAlertSound")?.checked) unlockFaAudio();
       };
+      if (faAlert) startFaRateMonitor();
+      else updateFaScanRate();
       window?.addEventListener?.("pointerdown", activateFaAudio, true);
       window?.addEventListener?.("keydown", activateFaAudio, true);
       q("#trackItems")?.addEventListener("change", () => {
@@ -770,6 +824,7 @@
           window?.removeEventListener?.("pointerdown", activateFaAudio, true);
           window?.removeEventListener?.("keydown", activateFaAudio, true);
           getCapture()?.setFaTracking?.(false);
+          stopFaRateMonitor();
           faAudio?.close?.();
           faAudio = null;
           faProbeCanvas = faProbeContext = null;
