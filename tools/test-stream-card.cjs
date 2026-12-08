@@ -347,7 +347,9 @@ assert.match(streamCss, /stream-fa-ready-header-pulse/);
 assert.match(streamCss, /stream-fa-ready-dot-pulse/);
 assert.match(streamCss, /stream-fa-ready \.stream-status::before/);
 assert.match(streamCss, /prefers-reduced-motion: reduce/);
-assert.match(streamCss, /#3d9b5d/);
+assert.match(streamCss, /#218b38/);
+assert.match(streamCss, /0 0 32px 12px rgba\(45, 185, 32, \.96\)/,
+  "The ready pulse uses a high-contrast green inner edge that remains visible in the compact window");
 faSnapshots.set("maple-track-fa-ready-alert-v1", JSON.stringify({ phase: "ready", alerted: true }));
 events.get("storage")({ key: "maple-track-fa-ready-alert-v1" });
 assert.equal(bodyClasses.has("stream-fa-ready"), true, "FA ready state glows the on-top card green");

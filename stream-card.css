@@ -432,35 +432,35 @@ body.stream-bottom-panel .stream-chart > span {
 }
 
 body.stream-bottom-panel.stream-fa-ready .stream-panel {
-  border: 3px solid #3d9b5d;
-  outline: 2px solid #8bdba2;
-  outline-offset: -7px;
-  background-color: #edf8f0;
-  animation: stream-fa-ready-edge-pulse 900ms ease-in-out infinite alternate;
+  border: 4px solid #218b38;
+  outline: 2px solid #a4ed43;
+  outline-offset: -8px;
+  background-color: #e7f6dc;
+  animation: stream-fa-ready-edge-pulse 700ms ease-in-out infinite alternate;
 }
 
 @keyframes stream-fa-ready-edge-pulse {
   from {
-    box-shadow: inset 0 0 0 2px #8bdba2,
-      inset 0 0 8px 2px rgba(90, 190, 115, .35),
-      0 0 0 1px #8bdba2, 0 0 12px 3px rgba(55, 160, 80, .58),
+    box-shadow: inset 0 0 0 3px #55bb4c,
+      inset 0 0 18px 6px rgba(61, 180, 39, .5),
+      0 0 0 2px #55bb4c, 0 0 20px 7px rgba(55, 160, 40, .76),
       0 7px 16px #0008;
   }
   to {
-    box-shadow: inset 0 0 0 3px #b8efc5,
-      inset 0 0 18px 5px rgba(90, 190, 115, .5),
-      0 0 0 2px #8bdba2, 0 0 22px 7px rgba(55, 160, 80, .78),
+    box-shadow: inset 0 0 0 5px #8bea35,
+      inset 0 0 30px 10px rgba(83, 212, 34, .78),
+      0 0 0 3px #8bea35, 0 0 32px 12px rgba(45, 185, 32, .96),
       0 7px 16px #0008;
   }
 }
 
 body.stream-bottom-panel.stream-fa-ready .stream-panel header {
-  border-bottom-color: #90bc98;
-  background: linear-gradient(180deg, #e9f6eb 0%, #d0ebd4 55%, #b6ddbd 100%);
-  box-shadow: inset 0 1px #f8fff9, inset 0 -2px #a7cfae;
-  color: #315d3b;
+  border-bottom-color: #61a84f;
+  background: linear-gradient(180deg, #e5f8ce 0%, #bce98e 55%, #8ed35b 100%);
+  box-shadow: inset 0 1px #f8fff2, inset 0 -2px #71b947;
+  color: #214f2b;
   text-shadow: none;
-  animation: stream-fa-ready-header-pulse 900ms ease-in-out infinite alternate;
+  animation: stream-fa-ready-header-pulse 700ms ease-in-out infinite alternate;
 }
 
 body.stream-bottom-panel.stream-fa-ready .stream-status::before {
@@ -470,7 +470,7 @@ body.stream-bottom-panel.stream-fa-ready .stream-status::before {
 
 @keyframes stream-fa-ready-header-pulse {
   from { filter: brightness(1) saturate(1); }
-  to { filter: brightness(1.2) saturate(1.15); }
+  to { filter: brightness(1.22) saturate(1.25); }
 }
 
 @keyframes stream-fa-ready-dot-pulse {
@@ -493,9 +493,10 @@ body.stream-bottom-panel.stream-fa-ready .stream-metrics-line > div {
 @media (prefers-reduced-motion: reduce) {
   body.stream-bottom-panel.stream-fa-ready .stream-panel {
     animation: none;
-    box-shadow: inset 0 0 0 3px #b8efc5,
-      inset 0 0 18px 5px rgba(90, 190, 115, .5),
-      0 0 0 2px #8bdba2, 0 0 22px 7px rgba(55, 160, 80, .78),
+    background-color: #e7f6dc;
+    box-shadow: inset 0 0 0 5px #8bea35,
+      inset 0 0 30px 10px rgba(83, 212, 34, .78),
+      0 0 0 3px #8bea35, 0 0 32px 12px rgba(45, 185, 32, .96),
       0 7px 16px #0008;
   }
 
