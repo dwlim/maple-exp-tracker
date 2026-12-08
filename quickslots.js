@@ -356,7 +356,6 @@
           faAlert.alerted = state === "ready";
           saveFaAlert();
           if (faAlert.alerted) soundFaReady();
-          else stopFaReadyPulse();
           render();
           return true;
         }
@@ -366,7 +365,6 @@
         faAlert.alerted = becameReady;
         saveFaAlert();
         if (becameReady) soundFaReady();
-        else stopFaReadyPulse();
         render();
         return true;
       }

@@ -589,6 +589,8 @@ for (const [source, expected] of [[notReadyEight, "not-ready"], [readyEight, "re
   assert.equal(persistedFaUi.sampleFaImage(readyEight, 12000), true);
   assert.equal(persistedFaUi.sampleFaImage(readyEight, 12100), false);
   assert.equal(persistedFaSounds.length, 0, "A locked browser queues the ready alert instead of dropping it");
+  assert.equal(persistedFaUi.sampleFaImage(notReadyEight, 12200), true,
+    "A queued alert survives a quick return to cooldown");
   assert.equal(persistedFaDom.node("#faAlertSound").checked, true);
   faGestureActivated = true;
   const activation = persistedFaDom.events.get("window:pointerdown");
