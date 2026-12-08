@@ -482,6 +482,13 @@ for (const [source, expected] of [[notReadyEight, "not-ready"], [readyEight, "re
   assert.equal(faUi.faAlert.alerted, true, "The first classified ready frame triggers the alert without manual calibration");
   assert.equal(faUi.sampleFaImage(readyEight, 12100), false, "Repeated ready frames do not replay a transition");
   assert.equal(faSounds.length, 1, "The ready transition plays one sound after audio unlock");
+  const faPulse = faDom.timers.find((timer) => timer.ms === 900);
+  assert.ok(faPulse, "A repeating pulse is scheduled while FA remains ready");
+  faPulse.fn();
+  assert.equal(faSounds.length, 2, "The ready reminder repeats while the skill stays available");
+  assert.equal(faUi.sampleFaImage(notReadyEight, 12200), true, "Using FA ends the ready state");
+  faPulse.fn();
+  assert.equal(faSounds.length, 2, "The pulse stops as soon as FA returns to cooldown");
   faDom.node("#faAlertSound").checked = false;
   faDom.events.get("#faAlertSound:change")?.();
   assert.equal(faValues.get("maple-track-fa-ready-sound-v1"), "false");

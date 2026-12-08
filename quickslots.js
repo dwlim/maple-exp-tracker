@@ -118,6 +118,8 @@
         faAlert = null,
         faAutoDetect = false,
         faAutoSlots = new Map(),
+        faPulseTimer = null,
+        faPulseActive = false,
         faAudio = null,
         pendingFaReadySound = false,
         lastFaVideoTime = null,
@@ -238,16 +240,41 @@
           return false;
         }
       }
-      function playPendingFaReadySound() {
-        if (!pendingFaReadySound || !q("#faAlertSound")?.checked) return false;
-        if (playFaReadyTone()) {
-          pendingFaReadySound = false;
-          return true;
+      function stopFaReadyPulse() {
+        faPulseActive = false;
+        pendingFaReadySound = false;
+        if (faPulseTimer !== null) window?.clearInterval?.(faPulseTimer);
+        faPulseTimer = null;
+      }
+      function startFaReadyPulseTimer() {
+        if (!faPulseActive || !q("#faAlertSound")?.checked || faPulseTimer !== null) return false;
+        if (!playFaReadyTone()) {
+          pendingFaReadySound = true;
+          return false;
         }
-        return false;
+        pendingFaReadySound = false;
+        faPulseTimer = window?.setInterval?.(() => {
+          if (!faPulseActive || !q("#faAlertSound")?.checked) {
+            stopFaReadyPulse();
+            return;
+          }
+          if (!playFaReadyTone()) {
+            if (faPulseTimer !== null) window?.clearInterval?.(faPulseTimer);
+            faPulseTimer = null;
+            pendingFaReadySound = true;
+            unlockFaAudio();
+          }
+        }, 900) ?? null;
+        return true;
+      }
+      function playPendingFaReadySound() {
+        if (!pendingFaReadySound || !faPulseActive || !q("#faAlertSound")?.checked) return false;
+        return startFaReadyPulseTimer();
       }
       function soundFaReady() {
         if (!q("#faAlertSound")?.checked) return;
+        stopFaReadyPulse();
+        faPulseActive = true;
         pendingFaReadySound = true;
         if (!playPendingFaReadySound()) unlockFaAudio();
       }
@@ -324,6 +351,7 @@
       function configureFaSlot(index) {
         if (!live || !Number.isInteger(index) || index < 0 || index >= live.count)
           return false;
+        stopFaReadyPulse();
         if (faAutoDetect) {
           faAutoDetect = false;
           faAutoSlots.clear();
@@ -353,15 +381,20 @@
           faAlert.alerted = state === "ready";
           saveFaAlert();
           if (faAlert.alerted) soundFaReady();
+          else stopFaReadyPulse();
           render();
           return true;
         }
-        if (state === faAlert.phase) return false;
+        if (state === faAlert.phase) {
+          if (state === "ready" && faAlert.alerted && !faPulseActive) soundFaReady();
+          return false;
+        }
         const becameReady = state === "ready";
         faAlert.phase = state;
         faAlert.alerted = becameReady;
         saveFaAlert();
         if (becameReady) soundFaReady();
+        else stopFaReadyPulse();
         render();
         return true;
       }
@@ -602,6 +635,7 @@
           faButton.addEventListener("click", () => {
             if (faAutoDetect) setFaAutoEnabled(false);
             if (faAlert?.kind === drawnKind && faAlert.slot === index) {
+              stopFaReadyPulse();
               faAlert = null;
               stopFaRateMonitor();
               saveFaAlert();
@@ -736,9 +770,12 @@
         try {
           storage?.setItem(FA_SOUND_KEY, String(enabled));
         } catch {}
-        if (enabled) unlockFaAudio();
+        if (enabled) {
+          if (faAlert?.phase === "ready" && faAlert.alerted) soundFaReady();
+          else unlockFaAudio();
+        }
         else {
-          pendingFaReadySound = false;
+          stopFaReadyPulse();
           faAudio?.suspend?.();
         }
       });
@@ -752,7 +789,10 @@
         } catch {}
       });
       const activateFaAudio = () => {
-        if (q("#faAlertSound")?.checked) unlockFaAudio();
+        if (q("#faAlertSound")?.checked) {
+          unlockFaAudio();
+          playPendingFaReadySound();
+        }
       };
       if (faAlert || faAutoDetect) startFaRateMonitor();
       else updateFaScanRate();
@@ -761,6 +801,7 @@
         : "Auto-detection is off.");
       window?.addEventListener?.("pointerdown", activateFaAudio, true);
       window?.addEventListener?.("keydown", activateFaAudio, true);
+      if (faAlert?.phase === "ready" && faAlert.alerted) soundFaReady();
       q("#trackItems")?.addEventListener("change", () => {
         if (!store) return;
         restart();
@@ -930,6 +971,7 @@
         render,
         invalidate() {
           restart();
+          stopFaReadyPulse();
           live = null;
           for (const s of profiles.values()) s.invalidate();
           render();
@@ -944,6 +986,7 @@
           window?.removeEventListener?.("pointerdown", activateFaAudio, true);
           window?.removeEventListener?.("keydown", activateFaAudio, true);
           getCapture()?.setFaTracking?.(false);
+          stopFaReadyPulse();
           faAutoDetect = false;
           faAutoSlots.clear();
           stopFaRateMonitor();

@@ -8331,6 +8331,8 @@ return {detect,crop,anchors,percentageRegion};
         faAlert = null,
         faAutoDetect = false,
         faAutoSlots = new Map(),
+        faPulseTimer = null,
+        faPulseActive = false,
         faAudio = null,
         pendingFaReadySound = false,
         lastFaVideoTime = null,
@@ -8451,16 +8453,41 @@ return {detect,crop,anchors,percentageRegion};
           return false;
         }
       }
-      function playPendingFaReadySound() {
-        if (!pendingFaReadySound || !q("#faAlertSound")?.checked) return false;
-        if (playFaReadyTone()) {
-          pendingFaReadySound = false;
-          return true;
+      function stopFaReadyPulse() {
+        faPulseActive = false;
+        pendingFaReadySound = false;
+        if (faPulseTimer !== null) window?.clearInterval?.(faPulseTimer);
+        faPulseTimer = null;
+      }
+      function startFaReadyPulseTimer() {
+        if (!faPulseActive || !q("#faAlertSound")?.checked || faPulseTimer !== null) return false;
+        if (!playFaReadyTone()) {
+          pendingFaReadySound = true;
+          return false;
         }
-        return false;
+        pendingFaReadySound = false;
+        faPulseTimer = window?.setInterval?.(() => {
+          if (!faPulseActive || !q("#faAlertSound")?.checked) {
+            stopFaReadyPulse();
+            return;
+          }
+          if (!playFaReadyTone()) {
+            if (faPulseTimer !== null) window?.clearInterval?.(faPulseTimer);
+            faPulseTimer = null;
+            pendingFaReadySound = true;
+            unlockFaAudio();
+          }
+        }, 900) ?? null;
+        return true;
+      }
+      function playPendingFaReadySound() {
+        if (!pendingFaReadySound || !faPulseActive || !q("#faAlertSound")?.checked) return false;
+        return startFaReadyPulseTimer();
       }
       function soundFaReady() {
         if (!q("#faAlertSound")?.checked) return;
+        stopFaReadyPulse();
+        faPulseActive = true;
         pendingFaReadySound = true;
         if (!playPendingFaReadySound()) unlockFaAudio();
       }
@@ -8537,6 +8564,7 @@ return {detect,crop,anchors,percentageRegion};
       function configureFaSlot(index) {
         if (!live || !Number.isInteger(index) || index < 0 || index >= live.count)
           return false;
+        stopFaReadyPulse();
         if (faAutoDetect) {
           faAutoDetect = false;
           faAutoSlots.clear();
@@ -8566,15 +8594,20 @@ return {detect,crop,anchors,percentageRegion};
           faAlert.alerted = state === "ready";
           saveFaAlert();
           if (faAlert.alerted) soundFaReady();
+          else stopFaReadyPulse();
           render();
           return true;
         }
-        if (state === faAlert.phase) return false;
+        if (state === faAlert.phase) {
+          if (state === "ready" && faAlert.alerted && !faPulseActive) soundFaReady();
+          return false;
+        }
         const becameReady = state === "ready";
         faAlert.phase = state;
         faAlert.alerted = becameReady;
         saveFaAlert();
         if (becameReady) soundFaReady();
+        else stopFaReadyPulse();
         render();
         return true;
       }
@@ -8815,6 +8848,7 @@ return {detect,crop,anchors,percentageRegion};
           faButton.addEventListener("click", () => {
             if (faAutoDetect) setFaAutoEnabled(false);
             if (faAlert?.kind === drawnKind && faAlert.slot === index) {
+              stopFaReadyPulse();
               faAlert = null;
               stopFaRateMonitor();
               saveFaAlert();
@@ -8949,9 +8983,12 @@ return {detect,crop,anchors,percentageRegion};
         try {
           storage?.setItem(FA_SOUND_KEY, String(enabled));
         } catch {}
-        if (enabled) unlockFaAudio();
+        if (enabled) {
+          if (faAlert?.phase === "ready" && faAlert.alerted) soundFaReady();
+          else unlockFaAudio();
+        }
         else {
-          pendingFaReadySound = false;
+          stopFaReadyPulse();
           faAudio?.suspend?.();
         }
       });
@@ -8965,7 +9002,10 @@ return {detect,crop,anchors,percentageRegion};
         } catch {}
       });
       const activateFaAudio = () => {
-        if (q("#faAlertSound")?.checked) unlockFaAudio();
+        if (q("#faAlertSound")?.checked) {
+          unlockFaAudio();
+          playPendingFaReadySound();
+        }
       };
       if (faAlert || faAutoDetect) startFaRateMonitor();
       else updateFaScanRate();
@@ -8974,6 +9014,7 @@ return {detect,crop,anchors,percentageRegion};
         : "Auto-detection is off.");
       window?.addEventListener?.("pointerdown", activateFaAudio, true);
       window?.addEventListener?.("keydown", activateFaAudio, true);
+      if (faAlert?.phase === "ready" && faAlert.alerted) soundFaReady();
       q("#trackItems")?.addEventListener("change", () => {
         if (!store) return;
         restart();
@@ -9143,6 +9184,7 @@ return {detect,crop,anchors,percentageRegion};
         render,
         invalidate() {
           restart();
+          stopFaReadyPulse();
           live = null;
           for (const s of profiles.values()) s.invalidate();
           render();
@@ -9157,6 +9199,7 @@ return {detect,crop,anchors,percentageRegion};
           window?.removeEventListener?.("pointerdown", activateFaAudio, true);
           window?.removeEventListener?.("keydown", activateFaAudio, true);
           getCapture()?.setFaTracking?.(false);
+          stopFaReadyPulse();
           faAutoDetect = false;
           faAutoSlots.clear();
           stopFaRateMonitor();
@@ -9651,7 +9694,7 @@ return {detect,crop,anchors,percentageRegion};
 </section><details class="panel items-panel compact-disclosure" id="quickslotItems" aria-labelledby="itemsTitle">
 <summary class="panel-head disclosure-head"><span class="label" id="itemsTitle">Potion tracking</span><span class="tag" id="quickslotLayoutState">WAITING FOR SHARING</span></summary>
 <p>Assign potion types in the detected 8- or 12-slot panel. Leave skills and empty slots untracked.</p>
-<div class="items-controls"><label><input type="checkbox" id="trackItems" disabled> Track potion counts</label><label><input type="checkbox" id="faAlertSound" checked> Sound on FA ready</label><label><input type="checkbox" id="faVisualTint" checked> Glow card green when FA is ready</label><button class="btn" id="rescanItems">Rescan quickslots</button><button class="btn" id="resetItems">Reset potion usage</button></div>
+<div class="items-controls"><label><input type="checkbox" id="trackItems" disabled> Track potion counts</label><label><input type="checkbox" id="faAlertSound" checked> Pulse sound while FA is ready</label><label><input type="checkbox" id="faVisualTint" checked> Glow card green when FA is ready</label><button class="btn" id="rescanItems">Rescan quickslots</button><button class="btn" id="resetItems">Reset potion usage</button></div>
 <p id="itemTrackingState" role="status" aria-live="polite">Keep the quickslots and bottom HUD visible.</p>
 <p id="faAlertHelp" class="subtle">Auto-detect the FA quickslot from one cooldown cycle; it will lock onto the slot after seeing its red not-ready state turn ready. You can still select a slot manually below. <span id="faScanRate" class="tag" role="status" aria-live="polite">FA scan: off</span></p>
 <div class="items-controls"><button class="btn" id="autoDetectFa" type="button">Auto-detect FA slot</button><span id="faAutoStatus" class="subtle" role="status" aria-live="polite">Auto-detection is off.</span></div>
