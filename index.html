@@ -8206,7 +8206,64 @@ return {detect,crop,anchors,percentageRegion};
     );
   }
 
-  return { clearlyEmpty };
+  // Conservatively classify the common, visually distinct potion colors.
+  // Unknown colors and ambiguous warm/red mixtures stay unassigned instead
+  // of silently giving the session an incorrect item price or HP/MP group.
+  function classifyPotionType(image, box) {
+    if (!image?.data || !box || image.width <= 0 || image.height <= 0) return null;
+    const x0 = Math.max(0, Math.floor(box.x + box.w * 0.18)),
+      x1 = Math.min(image.width, Math.ceil(box.x + box.w * 0.82)),
+      y0 = Math.max(0, Math.floor(box.y + box.h * 0.18)),
+      y1 = Math.min(image.height, Math.ceil(box.y + box.h * 0.70)),
+      counts = { red: 0, orange: 0, lemon: 0, blue: 0, meat: 0 };
+    let total = 0;
+    for (let y = y0; y < y1; y++)
+      for (let x = x0; x < x1; x++) {
+        const p = (y * image.width + x) * 4,
+          r = image.data[p] / 255,
+          g = image.data[p + 1] / 255,
+          b = image.data[p + 2] / 255,
+          max = Math.max(r, g, b),
+          min = Math.min(r, g, b),
+          delta = max - min;
+        total++;
+        if (delta < 0.12 || max < 0.18) continue;
+        let hue = 0;
+        if (delta) {
+          if (max === r) hue = 60 * (((g - b) / delta) % 6);
+          else if (max === g) hue = 60 * ((b - r) / delta + 2);
+          else hue = 60 * ((r - g) / delta + 4);
+        }
+        if (hue < 0) hue += 360;
+        const value = max;
+        if ((hue < 13 || hue >= 350) && delta > 0.28) counts.red++;
+        else if (hue >= 13 && hue < 43 && delta > 0.25) {
+          if (value < 0.52) counts.meat++;
+          else counts.orange++;
+        } else if (hue >= 43 && hue < 75 && delta > 0.25) counts.lemon++;
+        else if (hue >= 190 && hue < 255 && delta > 0.28) counts.blue++;
+      }
+    if (!total) return null;
+    const ratios = Object.fromEntries(
+        Object.entries(counts).map(([name, count]) => [name, count / total]),
+      ),
+      candidates = ["red", "orange", "lemon", "blue", "meat"]
+        .map((name) => ({ name, ratio: ratios[name] }))
+        .sort((a, b) => b.ratio - a.ratio),
+      best = candidates[0],
+      next = candidates[1];
+    if (!best || best.ratio < 0.20 || best.ratio - next.ratio < 0.07) return null;
+    if (best.name === "meat" && ratios.meat >= 0.16) return "meat";
+    if (best.name === "orange" && ratios.orange >= 0.22 && ratios.red < ratios.orange * 0.8)
+      return "orange";
+    if (best.name === "red" && ratios.red >= 0.22 && ratios.orange < ratios.red * 0.8)
+      return "red";
+    if (best.name === "lemon" && ratios.lemon >= 0.22) return "lemon";
+    if (best.name === "blue" && ratios.blue >= 0.22) return "blue";
+    return null;
+  }
+
+  return { clearlyEmpty, classifyPotionType };
 });
 </script>
 <!-- QUICKSLOT ICON END -->
@@ -8318,6 +8375,7 @@ return {detect,crop,anchors,percentageRegion};
       let store = null,
         live = null,
         last = null,
+        latestImage = null,
         drawnKind = null,
         revision = 0,
         busy = false,
@@ -8331,8 +8389,6 @@ return {detect,crop,anchors,percentageRegion};
         faAlert = null,
         faAutoDetect = false,
         faAutoSlots = new Map(),
-        faPulseTimer = null,
-        faPulseActive = false,
         faAudio = null,
         pendingFaReadySound = false,
         lastFaVideoTime = null,
@@ -8454,40 +8510,16 @@ return {detect,crop,anchors,percentageRegion};
         }
       }
       function stopFaReadyPulse() {
-        faPulseActive = false;
         pendingFaReadySound = false;
-        if (faPulseTimer !== null) window?.clearInterval?.(faPulseTimer);
-        faPulseTimer = null;
-      }
-      function startFaReadyPulseTimer() {
-        if (!faPulseActive || !q("#faAlertSound")?.checked || faPulseTimer !== null) return false;
-        if (!playFaReadyTone()) {
-          pendingFaReadySound = true;
-          return false;
-        }
-        pendingFaReadySound = false;
-        faPulseTimer = window?.setInterval?.(() => {
-          if (!faPulseActive || !q("#faAlertSound")?.checked) {
-            stopFaReadyPulse();
-            return;
-          }
-          if (!playFaReadyTone()) {
-            if (faPulseTimer !== null) window?.clearInterval?.(faPulseTimer);
-            faPulseTimer = null;
-            pendingFaReadySound = true;
-            unlockFaAudio();
-          }
-        }, 900) ?? null;
-        return true;
       }
       function playPendingFaReadySound() {
-        if (!pendingFaReadySound || !faPulseActive || !q("#faAlertSound")?.checked) return false;
-        return startFaReadyPulseTimer();
+        if (!pendingFaReadySound || !q("#faAlertSound")?.checked) return false;
+        if (!playFaReadyTone()) return false;
+        pendingFaReadySound = false;
+        return true;
       }
       function soundFaReady() {
         if (!q("#faAlertSound")?.checked) return;
-        stopFaReadyPulse();
-        faPulseActive = true;
         pendingFaReadySound = true;
         if (!playPendingFaReadySound()) unlockFaAudio();
       }
@@ -8598,10 +8630,7 @@ return {detect,crop,anchors,percentageRegion};
           render();
           return true;
         }
-        if (state === faAlert.phase) {
-          if (state === "ready" && faAlert.alerted && !faPulseActive) soundFaReady();
-          return false;
-        }
+        if (state === faAlert.phase) return false;
         const becameReady = state === "ready";
         faAlert.phase = state;
         faAlert.alerted = becameReady;
@@ -8769,6 +8798,72 @@ return {detect,crop,anchors,percentageRegion};
         render();
         return true;
       }
+      function autoDetectPotionTypes(image = null, report = true) {
+        const status = q("#quickslotAutoStatus");
+        if (!live || !store) {
+          if (status) status.textContent = "Share the game and wait for quickslots first.";
+          return { detected: [], uncertain: 0, skipped: 0 };
+        }
+        image = image || latestImage;
+        const detected = [], labels = new Set();
+        let uncertain = 0, skipped = 0;
+        for (let index = 0; index < live.count; index++) {
+          if (store.state.items.some((item) => item.slot === index)) {
+            skipped++;
+            continue;
+          }
+          const slot = live.slots[index], card = cards.get(index);
+          let sample = image, box = slot?.box;
+          if (!sample) {
+            try {
+              sample = card?.thumb.getContext("2d", { willReadFrequently: true })
+                .getImageData(0, 0, card.thumb.width, card.thumb.height);
+              box = sample && { x: 0, y: 0, w: sample.width, h: sample.height };
+            } catch {
+              sample = null;
+            }
+          }
+          if (!sample || !slot) {
+            uncertain++;
+            continue;
+          }
+          if (Icon.clearlyEmpty(sample, box)) {
+            skipped++;
+            continue;
+          }
+          const type = Icon.classifyPotionType(sample, box),
+            potion = POTIONS.find((candidate) => candidate.value === type);
+          if (!potion || !Costs.catalog[type]) {
+            uncertain++;
+            continue;
+          }
+          // A potion-like color alone can also occur in skill art. Confirm a
+          // readable stack quantity before assigning a consumable type.
+          const quantity = slot.quantity,
+            quantityCrop = Regions.crop(sample, {
+              x: quantity.x * sample.width,
+              y: quantity.y * sample.height,
+              w: quantity.w * sample.width,
+              h: quantity.h * sample.height,
+            }),
+            quantityRead = Ocr.recognizeSlot(quantityCrop);
+          if (!Number.isInteger(quantityRead?.count) || quantityRead.confidence < 90) {
+            uncertain++;
+            continue;
+          }
+          store.add(potion.label, slot.quantity, live.width, live.height, null, {
+            slot: index,
+            potionType: type,
+          });
+          detected.push(index);
+          labels.add(potion.label);
+        }
+        if (detected.length || report) render(detected.length > 0);
+        if (status && (detected.length || report)) status.textContent = detected.length
+          ? "Auto-detected " + [...labels].join(", ") + ". Enable potion counts separately when you want to track usage."
+          : "No high-confidence potion matches. Other or uncertain slots stay unassigned.";
+        return { detected, uncertain, skipped };
+      }
       function makeGrid(layout) {
         cards.clear();
         const grid = q("#quickslotGrid");
@@ -8886,6 +8981,8 @@ return {detect,crop,anchors,percentageRegion};
           autoButton.textContent = faAutoDetect ? "Stop auto-detection" : "Auto-detect FA slot";
           autoButton.disabled = !live && !faAutoDetect;
         }
+        const potionAutoButton = q("#autoDetectPotionTypes");
+        if (potionAutoButton) potionAutoButton.disabled = !live;
         const snapshotTime = now();
         if (forceSnapshot || snapshotTime - lastCostSnapshotAt >= 10000) {
           try {
@@ -8916,7 +9013,7 @@ return {detect,crop,anchors,percentageRegion};
           (!live
             ? "Keep the quickslots and bottom HUD visible."
             : !store.state.items.length
-              ? "Choose a potion type on each slot you want to track."
+              ? "Known potion icons are detected during scans. Enable potion counts to track usage."
               : store.state.enabled
                 ? "Reading selected slots every 10 seconds."
                 : "Potion tracking paused.");
@@ -8996,6 +9093,7 @@ return {detect,crop,anchors,percentageRegion};
         if (faAutoDetect) setFaAutoEnabled(false);
         else startFaAutoDetect();
       });
+      q("#autoDetectPotionTypes")?.addEventListener("click", () => autoDetectPotionTypes());
       q("#faVisualTint")?.addEventListener("change", () => {
         try {
           storage?.setItem(FA_VISUAL_TINT_KEY, String(q("#faVisualTint").checked));
@@ -9048,6 +9146,7 @@ return {detect,crop,anchors,percentageRegion};
                 .getContext("2d")
                 .getImageData(0, 0, frame.width, frame.height),
             prepared = Layout.prepare(image, last);
+          latestImage = image;
           let found = null;
           if (prepared) {
             const { patch, ...geometry } = prepared;
@@ -9081,6 +9180,7 @@ return {detect,crop,anchors,percentageRegion};
                 .getContext("2d")
                 .drawImage(frame, b.x, b.y, b.w, b.h, 0, 0, 48, 48);
           }
+          autoDetectPotionTypes(image, false);
           // A blank icon is expected when a tracked stack runs out. Require
           // two distinct, nearby captures before clearing to ride out effects,
           // cursor overlap, and temporary capture artifacts.
@@ -9179,6 +9279,7 @@ return {detect,crop,anchors,percentageRegion};
           return faAutoDetect;
         },
         startFaAutoDetect,
+        autoDetectPotionTypes,
         assignSlot,
         process,
         render,
@@ -9195,6 +9296,7 @@ return {detect,crop,anchors,percentageRegion};
         },
         dispose() {
           disposed = true;
+          latestImage = null;
           restart();
           window?.removeEventListener?.("pointerdown", activateFaAudio, true);
           window?.removeEventListener?.("keydown", activateFaAudio, true);
@@ -9693,8 +9795,9 @@ return {detect,crop,anchors,percentageRegion};
   <div id="frameEmpty" class="subtle frame-empty">Share MapleStory to see a frame here.</div>
 </section><details class="panel items-panel compact-disclosure" id="quickslotItems" aria-labelledby="itemsTitle">
 <summary class="panel-head disclosure-head"><span class="label" id="itemsTitle">Potion tracking</span><span class="tag" id="quickslotLayoutState">WAITING FOR SHARING</span></summary>
-<p>Assign potion types in the detected 8- or 12-slot panel. Leave skills and empty slots untracked.</p>
-<div class="items-controls"><label><input type="checkbox" id="trackItems" disabled> Track potion counts</label><label><input type="checkbox" id="faAlertSound" checked> Pulse sound while FA is ready</label><label><input type="checkbox" id="faVisualTint" checked> Glow card green when FA is ready</label><button class="btn" id="rescanItems">Rescan quickslots</button><button class="btn" id="resetItems">Reset potion usage</button></div>
+<p>Known red, orange, blue, lemon, and meat icons are identified during quickslot scans. Existing assignments stay unchanged; white or unfamiliar icons stay unassigned for review. Turn on potion counts separately when you want usage tracking.</p>
+<div class="items-controls"><label><input type="checkbox" id="trackItems" disabled> Track potion counts</label><label><input type="checkbox" id="faAlertSound" checked> Sound when FA becomes ready</label><label><input type="checkbox" id="faVisualTint" checked> Glow card green when FA is ready</label><button class="btn" id="rescanItems">Rescan quickslots</button><button class="btn" id="resetItems">Reset potion usage</button></div>
+<div class="items-controls"><button class="btn" id="autoDetectPotionTypes" type="button" disabled>Scan unassigned slots now</button><span id="quickslotAutoStatus" class="subtle" role="status" aria-live="polite">Auto-detection runs during quickslot scans; share the game to begin.</span></div>
 <p id="itemTrackingState" role="status" aria-live="polite">Keep the quickslots and bottom HUD visible.</p>
 <p id="faAlertHelp" class="subtle">Auto-detect the FA quickslot from one cooldown cycle; it will lock onto the slot after seeing its red not-ready state turn ready. You can still select a slot manually below. <span id="faScanRate" class="tag" role="status" aria-live="polite">FA scan: off</span></p>
 <div class="items-controls"><button class="btn" id="autoDetectFa" type="button">Auto-detect FA slot</button><span id="faAutoStatus" class="subtle" role="status" aria-live="polite">Auto-detection is off.</span></div>

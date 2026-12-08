@@ -105,6 +105,7 @@
       let store = null,
         live = null,
         last = null,
+        latestImage = null,
         drawnKind = null,
         revision = 0,
         busy = false,
@@ -118,8 +119,6 @@
         faAlert = null,
         faAutoDetect = false,
         faAutoSlots = new Map(),
-        faPulseTimer = null,
-        faPulseActive = false,
         faAudio = null,
         pendingFaReadySound = false,
         lastFaVideoTime = null,
@@ -241,40 +240,16 @@
         }
       }
       function stopFaReadyPulse() {
-        faPulseActive = false;
         pendingFaReadySound = false;
-        if (faPulseTimer !== null) window?.clearInterval?.(faPulseTimer);
-        faPulseTimer = null;
-      }
-      function startFaReadyPulseTimer() {
-        if (!faPulseActive || !q("#faAlertSound")?.checked || faPulseTimer !== null) return false;
-        if (!playFaReadyTone()) {
-          pendingFaReadySound = true;
-          return false;
-        }
-        pendingFaReadySound = false;
-        faPulseTimer = window?.setInterval?.(() => {
-          if (!faPulseActive || !q("#faAlertSound")?.checked) {
-            stopFaReadyPulse();
-            return;
-          }
-          if (!playFaReadyTone()) {
-            if (faPulseTimer !== null) window?.clearInterval?.(faPulseTimer);
-            faPulseTimer = null;
-            pendingFaReadySound = true;
-            unlockFaAudio();
-          }
-        }, 900) ?? null;
-        return true;
       }
       function playPendingFaReadySound() {
-        if (!pendingFaReadySound || !faPulseActive || !q("#faAlertSound")?.checked) return false;
-        return startFaReadyPulseTimer();
+        if (!pendingFaReadySound || !q("#faAlertSound")?.checked) return false;
+        if (!playFaReadyTone()) return false;
+        pendingFaReadySound = false;
+        return true;
       }
       function soundFaReady() {
         if (!q("#faAlertSound")?.checked) return;
-        stopFaReadyPulse();
-        faPulseActive = true;
         pendingFaReadySound = true;
         if (!playPendingFaReadySound()) unlockFaAudio();
       }
@@ -385,10 +360,7 @@
           render();
           return true;
         }
-        if (state === faAlert.phase) {
-          if (state === "ready" && faAlert.alerted && !faPulseActive) soundFaReady();
-          return false;
-        }
+        if (state === faAlert.phase) return false;
         const becameReady = state === "ready";
         faAlert.phase = state;
         faAlert.alerted = becameReady;
@@ -556,6 +528,72 @@
         render();
         return true;
       }
+      function autoDetectPotionTypes(image = null, report = true) {
+        const status = q("#quickslotAutoStatus");
+        if (!live || !store) {
+          if (status) status.textContent = "Share the game and wait for quickslots first.";
+          return { detected: [], uncertain: 0, skipped: 0 };
+        }
+        image = image || latestImage;
+        const detected = [], labels = new Set();
+        let uncertain = 0, skipped = 0;
+        for (let index = 0; index < live.count; index++) {
+          if (store.state.items.some((item) => item.slot === index)) {
+            skipped++;
+            continue;
+          }
+          const slot = live.slots[index], card = cards.get(index);
+          let sample = image, box = slot?.box;
+          if (!sample) {
+            try {
+              sample = card?.thumb.getContext("2d", { willReadFrequently: true })
+                .getImageData(0, 0, card.thumb.width, card.thumb.height);
+              box = sample && { x: 0, y: 0, w: sample.width, h: sample.height };
+            } catch {
+              sample = null;
+            }
+          }
+          if (!sample || !slot) {
+            uncertain++;
+            continue;
+          }
+          if (Icon.clearlyEmpty(sample, box)) {
+            skipped++;
+            continue;
+          }
+          const type = Icon.classifyPotionType(sample, box),
+            potion = POTIONS.find((candidate) => candidate.value === type);
+          if (!potion || !Costs.catalog[type]) {
+            uncertain++;
+            continue;
+          }
+          // A potion-like color alone can also occur in skill art. Confirm a
+          // readable stack quantity before assigning a consumable type.
+          const quantity = slot.quantity,
+            quantityCrop = Regions.crop(sample, {
+              x: quantity.x * sample.width,
+              y: quantity.y * sample.height,
+              w: quantity.w * sample.width,
+              h: quantity.h * sample.height,
+            }),
+            quantityRead = Ocr.recognizeSlot(quantityCrop);
+          if (!Number.isInteger(quantityRead?.count) || quantityRead.confidence < 90) {
+            uncertain++;
+            continue;
+          }
+          store.add(potion.label, slot.quantity, live.width, live.height, null, {
+            slot: index,
+            potionType: type,
+          });
+          detected.push(index);
+          labels.add(potion.label);
+        }
+        if (detected.length || report) render(detected.length > 0);
+        if (status && (detected.length || report)) status.textContent = detected.length
+          ? "Auto-detected " + [...labels].join(", ") + ". Enable potion counts separately when you want to track usage."
+          : "No high-confidence potion matches. Other or uncertain slots stay unassigned.";
+        return { detected, uncertain, skipped };
+      }
       function makeGrid(layout) {
         cards.clear();
         const grid = q("#quickslotGrid");
@@ -673,6 +711,8 @@
           autoButton.textContent = faAutoDetect ? "Stop auto-detection" : "Auto-detect FA slot";
           autoButton.disabled = !live && !faAutoDetect;
         }
+        const potionAutoButton = q("#autoDetectPotionTypes");
+        if (potionAutoButton) potionAutoButton.disabled = !live;
         const snapshotTime = now();
         if (forceSnapshot || snapshotTime - lastCostSnapshotAt >= 10000) {
           try {
@@ -703,7 +743,7 @@
           (!live
             ? "Keep the quickslots and bottom HUD visible."
             : !store.state.items.length
-              ? "Choose a potion type on each slot you want to track."
+              ? "Known potion icons are detected during scans. Enable potion counts to track usage."
               : store.state.enabled
                 ? "Reading selected slots every 10 seconds."
                 : "Potion tracking paused.");
@@ -783,6 +823,7 @@
         if (faAutoDetect) setFaAutoEnabled(false);
         else startFaAutoDetect();
       });
+      q("#autoDetectPotionTypes")?.addEventListener("click", () => autoDetectPotionTypes());
       q("#faVisualTint")?.addEventListener("change", () => {
         try {
           storage?.setItem(FA_VISUAL_TINT_KEY, String(q("#faVisualTint").checked));
@@ -835,6 +876,7 @@
                 .getContext("2d")
                 .getImageData(0, 0, frame.width, frame.height),
             prepared = Layout.prepare(image, last);
+          latestImage = image;
           let found = null;
           if (prepared) {
             const { patch, ...geometry } = prepared;
@@ -868,6 +910,7 @@
                 .getContext("2d")
                 .drawImage(frame, b.x, b.y, b.w, b.h, 0, 0, 48, 48);
           }
+          autoDetectPotionTypes(image, false);
           // A blank icon is expected when a tracked stack runs out. Require
           // two distinct, nearby captures before clearing to ride out effects,
           // cursor overlap, and temporary capture artifacts.
@@ -966,6 +1009,7 @@
           return faAutoDetect;
         },
         startFaAutoDetect,
+        autoDetectPotionTypes,
         assignSlot,
         process,
         render,
@@ -982,6 +1026,7 @@
         },
         dispose() {
           disposed = true;
+          latestImage = null;
           restart();
           window?.removeEventListener?.("pointerdown", activateFaAudio, true);
           window?.removeEventListener?.("keydown", activateFaAudio, true);

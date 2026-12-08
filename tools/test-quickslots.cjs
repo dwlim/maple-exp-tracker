@@ -261,6 +261,39 @@ for (const slot of [0, 1, 2, 3, 4, 7])
     false,
     "An item or skill icon is never mistaken for an empty slot",
   );
+function potionIcon(color) {
+  const width = 48, height = 48,
+    data = new Uint8ClampedArray(width * height * 4);
+  for (let p = 0; p < data.length; p += 4) data.set([72, 76, 82, 255], p);
+  for (let y = 8; y < 38; y++)
+    for (let x = 9; x < 39; x++) {
+      const p = (y * width + x) * 4;
+      data[p] = color[0];
+      data[p + 1] = color[1];
+      data[p + 2] = color[2];
+      data[p + 3] = 255;
+    }
+  return { width, height, data };
+}
+for (const [color, expected] of [
+  [[220, 45, 45], "red"],
+  [[230, 135, 25], "orange"],
+  [[230, 210, 25], "lemon"],
+  [[40, 110, 225], "blue"],
+  [[100, 55, 30], "meat"],
+]) assert.equal(Icon.classifyPotionType(potionIcon(color), { x: 0, y: 0, w: 48, h: 48 }), expected);
+assert.equal(Icon.classifyPotionType(potionIcon([220, 220, 220]), { x: 0, y: 0, w: 48, h: 48 }), null,
+  "White and low-saturation icons are left for manual review");
+assert.equal(Icon.classifyPotionType(potionIcon([150, 40, 170]), { x: 0, y: 0, w: 48, h: 48 }), null,
+  "Unmapped icon colors are never guessed");
+const mixedPotion = potionIcon([220, 45, 45]);
+for (let y = 8; y < 38; y++)
+  for (let x = 24; x < 39; x++) {
+    const p = (y * mixedPotion.width + x) * 4;
+    mixedPotion.data.set([230, 135, 25, 255], p);
+  }
+assert.equal(Icon.classifyPotionType(mixedPotion, { x: 0, y: 0, w: 48, h: 48 }), null,
+  "Mixed red and orange icons require review");
 const ref = cases.find((f) => f.expected === 12),
   refImage = packedFrame(ref),
   refLayout = Layout.detect(refImage),
@@ -419,13 +452,12 @@ for (const [source, expected] of [[notReadyEight, "not-ready"], [readyEight, "re
     "Automatic region excludes the bone graphic that resembles an extra 6",
   );
   assert.equal(ui.store.state.items.find((i) => i.slot === 2).count, 305);
+  const eightStore = ui.store;
   await ui.process(frame(twelve), 21000);
   assert.equal(ui.layout.count, 12);
-  assert.equal(
-    ui.store.state.items.length,
-    0,
-    "A different layout must not silently inherit slot assignments",
-  );
+  assert.notEqual(ui.store, eightStore, "A different layout gets its own saved assignments");
+  assert.equal(eightStore.state.items.length, 2, "Eight-slot assignments stay with that layout");
+  assert.ok(ui.store.state.items.every((item) => item.slot < 12));
   assert.ok(ui.assignSlot(11, "other"));
   assert.equal(ui.assignSlot(12, "red"), false);
   await ui.process(frame(eight), 31000);
@@ -442,9 +474,9 @@ for (const [source, expected] of [[notReadyEight, "not-ready"], [readyEight, "re
   const blank = packedFrame({ ...cases[10], patches: [] });
   await ui.process(frame(blank), 41000);
   assert.equal(ui.layout, null);
-  assert.equal(ui.store.state.items[0].count, 66);
+  assert.equal(ui.store.state.items.find((item) => item.slot === 1).count, 66);
   ui.resetSession();
-  assert.equal(ui.store.state.items[0].used, 0);
+  assert.equal(ui.store.state.items.find((item) => item.slot === 1).used, 0);
   ui.dispose();
   const faValues = new Map(),
     faDom = dom(),
@@ -482,13 +514,11 @@ for (const [source, expected] of [[notReadyEight, "not-ready"], [readyEight, "re
   assert.equal(faUi.faAlert.alerted, true, "The first classified ready frame triggers the alert without manual calibration");
   assert.equal(faUi.sampleFaImage(readyEight, 12100), false, "Repeated ready frames do not replay a transition");
   assert.equal(faSounds.length, 1, "The ready transition plays one sound after audio unlock");
-  const faPulse = faDom.timers.find((timer) => timer.ms === 900);
-  assert.ok(faPulse, "A repeating pulse is scheduled while FA remains ready");
-  faPulse.fn();
-  assert.equal(faSounds.length, 2, "The ready reminder repeats while the skill stays available");
+  assert.equal(faDom.timers.some((timer) => timer.ms === 900), false,
+    "Sound is a one-time alert, not a repeating pulse");
   assert.equal(faUi.sampleFaImage(notReadyEight, 12200), true, "Using FA ends the ready state");
-  faPulse.fn();
-  assert.equal(faSounds.length, 2, "The pulse stops as soon as FA returns to cooldown");
+  assert.equal(faUi.sampleFaImage(readyEight, 12300), true, "The next ready transition alerts again");
+  assert.equal(faSounds.length, 2, "A fresh ready transition plays one new sound");
   faDom.node("#faAlertSound").checked = false;
   faDom.events.get("#faAlertSound:change")?.();
   assert.equal(faValues.get("maple-track-fa-ready-sound-v1"), "false");
@@ -607,6 +637,7 @@ for (const [source, expected] of [[notReadyEight, "not-ready"], [readyEight, "re
       getCapture: () => capture,
     });
   await autoUi.process(frame(eight), 1000);
+  autoUi.assignSlot(2, "");
   assert.equal(autoUi.startFaAutoDetect(), true);
   assert.equal(autoUi.faAutoDetect, true);
   assert.equal(autoStorage.get("maple-track-fa-auto-detect-v1"), "true");
@@ -643,6 +674,60 @@ for (const [source, expected] of [[notReadyEight, "not-ready"], [readyEight, "re
   assert.equal(autoStorage.get("maple-track-fa-auto-detect-v1"), "false");
   assert.match(autoDom.node("#faAutoStatus").textContent, /Slot 3/);
   autoUi.dispose();
+  const autoPotionDom = dom(),
+    autoPotionUi = Items.mount({
+      ...autoPotionDom,
+      storage: { getItem: () => null, setItem() {} },
+      getCapture: () => capture,
+    });
+  await autoPotionUi.process(frame(eight), 1000);
+  assert.equal(autoPotionUi.store.state.items.find((item) => item.slot === 2)?.potionType, "lemon",
+    "Every scan automatically recognizes known potion icons with a readable stack count");
+  assert.equal(autoPotionUi.store.state.enabled, false,
+    "Automatic recognition does not enable usage tracking without the checkbox");
+  function autoPotionFrame(assignments) {
+    const image = { ...eight, data: new Uint8ClampedArray(eight.data) };
+    for (const slot of readinessLayout.slots) {
+      const box = slot.box,
+        x0 = Math.floor(box.x + box.w * 0.10),
+        x1 = Math.ceil(box.x + box.w * 0.90),
+        y0 = Math.floor(box.y + box.h * 0.18),
+        y1 = Math.ceil(box.y + box.h * 0.58),
+        color = assignments[slot.index] || [230, 230, 225];
+      for (let y = y0; y < y1; y++)
+        for (let x = x0; x < x1; x++) {
+          const p = (y * image.width + x) * 4;
+          image.data[p] = color[0];
+          image.data[p + 1] = color[1];
+          image.data[p + 2] = color[2];
+          image.data[p + 3] = 255;
+        }
+    }
+    return image;
+  }
+  await autoPotionUi.process(frame(autoPotionFrame({
+    1: [220, 45, 45],
+    2: [40, 110, 225],
+    3: [150, 40, 170],
+  })), 2000);
+  assert.equal(autoPotionUi.store.state.items.find((item) => item.slot === 1)?.potionType, "red");
+  assert.equal(autoPotionUi.store.state.items.find((item) => item.slot === 2)?.potionType, "lemon",
+    "Auto-detection preserves an existing assignment when the icon changes");
+  assert.equal(autoPotionUi.store.state.items.some((item) => item.slot === 3), false,
+    "Unknown colors stay unassigned for review");
+  assert.equal(autoPotionUi.store.state.enabled, false, "Auto-detection does not enable potion count tracking without the checkbox");
+  await autoPotionUi.process(frame(autoPotionFrame({
+    1: [220, 45, 45],
+    2: [40, 110, 225],
+    3: [220, 45, 45],
+  })), 3000);
+  assert.equal(autoPotionUi.store.state.items.find((item) => item.slot === 3)?.potionType, "red",
+    "A later scan identifies a newly filled slot");
+  autoPotionUi.assignSlot(1, "orange");
+  autoPotionUi.autoDetectPotionTypes(autoPotionFrame({ 1: [220, 45, 45], 2: [40, 110, 225], 3: [220, 45, 45] }));
+  assert.equal(autoPotionUi.store.state.items.find((item) => item.slot === 1).potionType, "orange",
+    "Auto-detection never overwrites a manual assignment");
+  autoPotionUi.dispose();
   const a = Items.createStore({ storage, key: "profile-a" }),
     b = Items.createStore({ storage, key: "profile-b" });
   a.add("A", region, 1000, 1000, null, { slot: 0, potionType: "red" });
@@ -698,7 +783,7 @@ for (const [source, expected] of [[notReadyEight, "not-ready"], [readyEight, "re
   await ui2.process(frame(eight), 2000);
   ui2.assignSlot(1, "red");
   await ui2.process(frame(eight), 12000);
-  assert.equal(ui2.store.state.items[0].count, 66);
+  assert.equal(ui2.store.state.items.find((item) => item.slot === 1).count, 66);
   const before = slotJobs;
   await ui2.process(frame(eight), 22000);
   assert.equal(slotJobs, before, "Unchanged quantities reuse their result");
@@ -806,10 +891,10 @@ for (const [source, expected] of [[notReadyEight, "not-ready"], [readyEight, "re
   freshUI.assignSlot(2, "mp");
   for (const f of fresh)
     await freshUI.process(frame(packedFrame(f)), f.timestamp);
-  assert.equal(freshUI.store.state.items[0].count, 160);
-  assert.equal(freshUI.store.state.items[0].used, 3);
-  assert.equal(freshUI.store.state.items[1].count, 323);
-  assert.equal(freshUI.store.state.items[1].used, 0);
+  assert.equal(freshUI.store.state.items.find((item) => item.slot === 1).count, 160);
+  assert.equal(freshUI.store.state.items.find((item) => item.slot === 1).used, 3);
+  assert.equal(freshUI.store.state.items.find((item) => item.slot === 2).count, 323);
+  assert.equal(freshUI.store.state.items.find((item) => item.slot === 2).used, 0);
   freshUI.dispose();
   const emptyUI = Items.mount({
     ...dom(),
