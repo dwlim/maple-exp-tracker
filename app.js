@@ -164,7 +164,7 @@
           clearInterval: window.clearInterval.bind(window),
         },
       });
-      if (items.faAlert || items.faAutoDetect) capture.setFaTracking(true);
+      if (items.faAlert) capture.setFaTracking(true);
       const on = (id, fn) => q(id)?.addEventListener("click", fn);
       const controls = q(".floating-controls"),
         controlsToggleIcon = q("#controlsToggleIcon");
