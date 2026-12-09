@@ -2,6 +2,7 @@
   if (typeof module === "object" && module.exports)
     module.exports = factory(
       require("./drop-feed-probe"),
+      require("./mob-spawn"),
       require("./map-name"),
       require("./session"),
       require("./recognition"),
@@ -15,6 +16,7 @@
   else
     root.MapleApp = factory(
       root.MapleDropFeedProbe,
+      root.MapleMobSpawn,
       root.MapleMapName,
       root.MapleSession,
       root.MapleRecognition,
@@ -29,6 +31,7 @@
   typeof window === "undefined" ? globalThis : window,
   function (
     DropFeedProbe,
+    MobSpawn,
     MapName,
     Session,
     Recognition,
@@ -126,6 +129,9 @@
         debug,
         onMesoPreview: (pixels) => view.showMesoPreview(pixels),
         onMapPreview: (pixels) => view.showMapPreview(pixels),
+        onMobSpawnUpdate: (state) => {
+          try { storage.setItem(MobSpawn.KEY, JSON.stringify(state)); } catch {}
+        },
       });
       const items = Quickslots.mount({
         document,
@@ -147,7 +153,10 @@
         debug,
         onFrame: items.process,
         onFaFrame: items.sampleFaFrame,
-        onNewSession: () => items.resetSession(),
+        onNewSession: () => {
+          items.resetSession();
+          reader.resetMobSpawnProbe();
+        },
         onInvalidate: items.invalidate,
         timers: {
           setTimeout: window.setTimeout.bind(window),

@@ -10,6 +10,7 @@ const modules = [
   ["LOCAL OCR", "local-ocr.js"],
   ["POTION COSTS", "potion-costs.js"],
   ["MAP SESSIONS", "map-sessions.js"],
+  ["MOB SPAWN", "mob-spawn.js"],
   ["QUICKSLOT SESSION", "quickslot-session.js"],
   ["STREAM CARD", "stream-card.js"],
   ["SESSION", "session.js"],

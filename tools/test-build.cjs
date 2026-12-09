@@ -108,5 +108,5 @@ assert.equal(
   "Assembled browser script order must boot the dashboard",
 );
 assert.ok(d.events.has("#shareGameBtn:click"));
-assert.deepEqual(d.timers.map((timer) => timer.ms), [5000, 10000]);
+assert.deepEqual(d.timers.map((timer) => timer.ms), [1000, 5000, 10000]);
 console.log("Assembled browser entry point boots with the embedded modules.");

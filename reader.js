@@ -2,10 +2,11 @@
   const api = factory(
     typeof module === "object" && module.exports ? require("./map-name") : root.MapleMapName,
     typeof module === "object" && module.exports ? require("./drop-feed-probe") : root.MapleDropFeedProbe,
+    typeof module === "object" && module.exports ? require("./mob-spawn") : root.MapleMobSpawn,
   );
   if (typeof module === "object" && module.exports) module.exports = api;
   else root.MapleReader = api;
-})(typeof window === "undefined" ? globalThis : window, function (MapName, DropFeedProbe) {
+})(typeof window === "undefined" ? globalThis : window, function (MapName, DropFeedProbe, MobSpawn) {
   "use strict";
   function cropNormalized(image, region) {
     if (!image?.data || !region) return null;
@@ -43,6 +44,7 @@
     mapNameApi = MapName,
     onMesoPreview = () => {},
     onMapPreview = () => {},
+    onMobSpawnUpdate = () => {},
   }) {
     let busy = false,
       mesoReading = false,
@@ -61,6 +63,7 @@
       mapProbeCandidateCount = 0,
       mapProbeTriggered = false,
       dropProbe = DropFeedProbe?.create?.(),
+      mobSpawn = MobSpawn?.create?.({ onChange: onMobSpawnUpdate }),
       lastDropTextAt = new Map(),
       dropReadActive = false,
       dropReadQueue = [],
@@ -155,6 +158,16 @@
       mapProbeCandidate = null;
       mapProbeCandidateCount = 0;
       mapProbeTriggered = false;
+    }
+    function observeMobSpawnProbe(image) {
+      return mobSpawn?.observe?.(
+        image,
+        session.state.mapName,
+        session.state.running && !session.state.paused,
+      ) || null;
+    }
+    function resetMobSpawnProbe() {
+      mobSpawn?.reset?.(session.state.mapName || "");
     }
     function resetDropProbe() {
       dropProbe?.reset();
@@ -669,6 +682,8 @@
       read,
       observeMapProbe,
       resetMapProbe,
+      observeMobSpawnProbe,
+      resetMobSpawnProbe,
       resolveMapProbe,
       observeDropProbe,
       readDropNotice,

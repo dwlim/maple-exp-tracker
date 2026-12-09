@@ -9,10 +9,13 @@
     typeof module === "object" && module.exports
       ? require("./quickslot-session")
       : root.MapleQuickslotSession,
+      typeof module === "object" && module.exports
+        ? require("./mob-spawn")
+        : root.MapleMobSpawn,
   );
   if (typeof module === "object" && module.exports) module.exports = api;
   else root.MapleStreamCard = api;
-})(typeof window === "undefined" ? globalThis : window, function (PotionCosts, MapSessions, QuickslotSession) {
+})(typeof window === "undefined" ? globalThis : window, function (PotionCosts, MapSessions, QuickslotSession, MobSpawn) {
   const FA_ALERT_KEY = "maple-track-fa-ready-alert-v1",
     FA_VISUAL_TINT_KEY = "maple-track-fa-ready-visual-tint-v1";
   function currentMapVisit(state, now, totalExp) {
@@ -207,7 +210,7 @@
         <footer><span id="cardPercent">0.00%</span><span id="cardEta">Waiting for EXP</span></footer>
         </div>
         <div class="stream-column stream-rates-column">
-        <div id="cardMapName" class="stream-map-name"></div>
+        <div class="stream-map-name"><span id="cardMapName"></span><span id="cardMobSpawn" title="Estimated from stable increases in minimap monster markers">MOB · WAITING</span></div>
         <div class="stream-metric-heading"><span>CURRENT MAP RATES</span><span>TRAILING 5 MIN</span></div>
         <div class="stream-metrics-line">
           <div><span>HP COST / HR</span><strong id="cardHpPotionCost" title="Map HP potion cost per hour, based on the last 5 minutes. Combined HP/MP cost is split evenly.">—</strong></div>
@@ -310,6 +313,8 @@
       q("#cardMapName").textContent = state.mapName
         ? "MAP · " + state.mapName
         : "MAP · SEARCHING FOR MAP";
+      const spawnEstimate = MobSpawn.read(storage, time);
+      q("#cardMobSpawn").textContent = "MOB · " + MobSpawn.label(spawnEstimate);
       const g = graph(state, time, totalExp, visit);
       q("#cardGraph").setAttribute("d", g.path);
       const axis = (n) =>
@@ -333,6 +338,7 @@
     const onStorage = (event) => {
       if (
         event.key === key ||
+        event.key === MobSpawn.KEY ||
         event.key === PotionCosts.KEY ||
         event.key === FA_ALERT_KEY ||
         event.key === FA_VISUAL_TINT_KEY ||

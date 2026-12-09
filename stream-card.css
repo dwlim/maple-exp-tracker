@@ -200,6 +200,10 @@ body.stream-card .stream-panel footer {
 }
 
 body.stream-card .stream-map-name {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 5px;
   margin-top: 7px;
   padding: 5px 7px;
   border: 1px solid #b8b792;
@@ -207,6 +211,19 @@ body.stream-card .stream-map-name {
   background: #f3f0d8;
   color: #385b7a;
   font: 700 10px Tahoma, Arial, sans-serif;
+}
+
+body.stream-card .stream-map-name > span:first-child {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+body.stream-card .stream-map-name > span:last-child {
+  flex: 0 0 auto;
+  color: #527b32;
+  font: 700 9px Tahoma, Arial, sans-serif;
+  white-space: nowrap;
 }
 
 body.stream-card .stream-metric-heading {
@@ -370,6 +387,10 @@ body.stream-bottom-panel .stream-map-name {
   text-overflow: ellipsis;
   white-space: nowrap;
   font-size: 8px;
+}
+
+body.stream-bottom-panel .stream-map-name > span:last-child {
+  font-size: 7px;
 }
 
 body.stream-bottom-panel .stream-metric-heading {

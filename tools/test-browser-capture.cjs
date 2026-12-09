@@ -56,12 +56,13 @@ function fixture(
     };
   };
   d.document.createElement = (kind) => kind === "canvas" ? makeCanvas() : d.document.querySelector(kind);
-  const mapProbeReads = [], dropReads = [], reader = {
+  const mapProbeReads = [], mobProbeReads = [], dropReads = [], reader = {
     read: async (frame, timestamp, options) => {
       mapProbeReads.push(options);
       return { accepted: true };
     },
     observeMapProbe() { return ++probeCount === 2; },
+    observeMobSpawnProbe(image) { mobProbeReads.push(image); },
     resetMapProbe() {},
     observeDropProbe() {
       return ++dropProbeCount === 1 ? [{ y: 14, height: 7 }] : [];
@@ -122,6 +123,9 @@ function fixture(
     get mapProbeReads() {
       return mapProbeReads;
     },
+    get mobProbeReads() {
+      return mobProbeReads;
+    },
     get dropReads() {
       return dropReads;
     },
@@ -177,9 +181,11 @@ function fixture(
   assert.equal(f.processedItems, 1, "the regular full scan continues quickslot reads");
   f.intervals[1].fn();
   await flush();
+  assert.equal(f.mobProbeReads.length, 1, "Mob spawn detection reuses the downsampled map probe");
   assert.equal(f.captured, 1, "the first changed probe only begins the stability check");
   f.intervals[1].fn();
   await flush();
+  assert.equal(f.mobProbeReads.length, 2);
   await flush();
   assert.equal(f.captured, 2, "a stable map-header change requests one full-resolution read");
   assert.deepEqual(f.mapProbeReads[1], { report: false, forceMap: true });
@@ -313,7 +319,7 @@ function fixture(
     assert.ok(d.events.has("#shareGameBtn:click"));
     assert.equal(d.node(".app").innerHTML, "");
     assert.equal(d.node("#liveState").textContent, "READY");
-    assert.deepEqual(d.timers.map((t) => t.ms), [5000, 10000]);
+    assert.deepEqual(d.timers.map((t) => t.ms), [1000, 5000, 10000]);
     assert.ok(stored.has("maple-track-v1"));
     app.dispose();
     assert.ok(!d.events.has("window:pagehide"));

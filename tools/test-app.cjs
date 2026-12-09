@@ -2,6 +2,7 @@ const { spawn, spawnSync } = require("node:child_process");
 const checks = [
   ["tools/test-build.cjs"],
   ["tools/test-session.cjs"],
+  ["tools/test-mob-spawn.cjs"],
   ["tools/test-browser-capture.cjs"],
   ["tools/test-map-probe.cjs"],
   ["tools/test-drop-feed.cjs"],

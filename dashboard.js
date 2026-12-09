@@ -1,7 +1,7 @@
 (function (root, factory) {
-  if (typeof module === "object" && module.exports) module.exports = factory(require("./potion-costs"), require("./map-sessions"), require("./quickslot-session"));
-  else root.MapleDashboard = factory(root.MaplePotionCosts, root.MapleMapSessions, root.MapleQuickslotSession);
-})(typeof window === "undefined" ? globalThis : window, function (PotionCosts, MapSessions, QuickslotSession) {
+  if (typeof module === "object" && module.exports) module.exports = factory(require("./potion-costs"), require("./map-sessions"), require("./quickslot-session"), require("./mob-spawn"));
+  else root.MapleDashboard = factory(root.MaplePotionCosts, root.MapleMapSessions, root.MapleQuickslotSession, root.MapleMobSpawn);
+})(typeof window === "undefined" ? globalThis : window, function (PotionCosts, MapSessions, QuickslotSession, MobSpawn) {
   "use strict";
   function sessionPotionUsage(storage) {
     const totals = {
@@ -79,7 +79,13 @@
       dragStart = null,
       dragCurrent = null,
       lastMapSessionRenderKey = null,
-      lastDropNoticeRenderKey = null;
+      lastDropNoticeRenderKey = null,
+      mobSpawnTimer = null;
+    function updateMobSpawn() {
+      const spawnEstimate = q("#mobSpawnEstimate");
+      if (!spawnEstimate) return;
+      spawnEstimate.textContent = "NEXT MOB SPAWN · " + MobSpawn.label(MobSpawn.read(storage, clock()));
+    }
     function update() {
       const captureStream = getCapture()?.stream,
         now = clock(),
@@ -107,6 +113,7 @@
       } else q("#level").textContent = "—";
       if (q("#mapName"))
         q("#mapName").textContent = state.mapName || "Waiting for capture";
+      updateMobSpawn();
       const gained =
         old && latest ? Math.max(0, totalExp(latest) - totalExp(old)) : 0;
       q("#gained").textContent = fmt(gained);
@@ -781,12 +788,15 @@
       });
     }
     function dispose() {
+      if (mobSpawnTimer !== null) window.clearInterval(mobSpawnTimer);
+      mobSpawnTimer = null;
       const image = q("#latestFrame");
       if (image?.dataset?.url) {
         window.URL.revokeObjectURL(image.dataset.url);
         delete image.dataset.url;
       }
     }
+    mobSpawnTimer = window.setInterval(updateMobSpawn, 1000);
     return {
       update,
       updateRateHint,

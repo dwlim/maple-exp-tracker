@@ -3209,6 +3209,165 @@ return {detect,crop,anchors,percentageRegion};
 });
 </script>
 <!-- MAP SESSIONS END -->
+<!-- MOB SPAWN START -->
+<script>(function (root, factory) {
+  if (typeof module === "object" && module.exports) module.exports = factory();
+  else root.MapleMobSpawn = factory();
+})(typeof window === "undefined" ? globalThis : window, function () {
+  "use strict";
+
+  const KEY = "maple-track-mob-spawn-v1";
+  const MIN_INTERVAL_MS = 5000;
+  const MAX_INTERVAL_MS = 120000;
+
+  // The minimap sits in the upper-left of the shared MapleStory window. Red
+  // monster markers are counted from this small, downsampled region only.
+  function countMarkers(image) {
+    if (!image?.data || !Number.isFinite(image.width) || !Number.isFinite(image.height)) return null;
+    const left = 0,
+      top = Math.floor(image.height * 0.04),
+      right = Math.max(1, Math.floor(image.width * 0.22)),
+      bottom = Math.min(image.height, Math.floor(image.height * 0.25)),
+      width = right - left,
+      height = bottom - top;
+    if (width < 4 || height < 4 || image.data.length < image.width * image.height * 4) return null;
+
+    const visited = new Uint8Array(width * height),
+      isRed = (x, y) => {
+        const i = ((y + top) * image.width + x + left) * 4,
+          r = image.data[i], g = image.data[i + 1], b = image.data[i + 2];
+        return r >= 145 && g <= 105 && b <= 105 && r >= g * 1.45 && r >= b * 1.35;
+      };
+    let markers = 0;
+    const queue = new Int32Array(width * height);
+    for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) {
+      const start = y * width + x;
+      if (visited[start] || !isRed(x, y)) continue;
+      let head = 0, tail = 0, minX = x, maxX = x, minY = y, maxY = y;
+      queue[tail++] = start;
+      visited[start] = 1;
+      while (head < tail) {
+        const current = queue[head++], cx = current % width, cy = Math.floor(current / width);
+        minX = Math.min(minX, cx); maxX = Math.max(maxX, cx);
+        minY = Math.min(minY, cy); maxY = Math.max(maxY, cy);
+        for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+          if (!dx && !dy) continue;
+          const nx = cx + dx, ny = cy + dy;
+          if (nx < 0 || nx >= width || ny < 0 || ny >= height) continue;
+          const ni = ny * width + nx;
+          if (visited[ni] || !isRed(nx, ny)) continue;
+          visited[ni] = 1;
+          queue[tail++] = ni;
+        }
+      }
+      // Reject UI text, outlines, and other large red regions. At probe scale,
+      // a minimap mob marker is a compact connected blob.
+      const boxW = maxX - minX + 1, boxH = maxY - minY + 1;
+      if (tail >= 2 && tail <= 36 && boxW <= 9 && boxH <= 9) markers++;
+    }
+    return markers;
+  }
+
+  function median(values) {
+    if (!values.length) return null;
+    const sorted = values.slice().sort((a, b) => a - b), middle = Math.floor(sorted.length / 2);
+    return sorted.length % 2 ? sorted[middle] : (sorted[middle - 1] + sorted[middle]) / 2;
+  }
+
+  function snapshot(state, now = Date.now()) {
+    if (!state?.mapName) return { mapName: "", status: "waiting-map", seconds: null, lastSpawnAt: null, nextAt: null, intervalMs: null };
+    if (!state.nextAt || !state.intervalMs)
+      return { mapName: state.mapName, status: state.lastSpawnAt ? "calibrating" : "waiting-markers", seconds: null, lastSpawnAt: state.lastSpawnAt || null, nextAt: null, intervalMs: null };
+    return {
+      mapName: state.mapName,
+      status: now >= state.nextAt ? "due" : "tracking",
+      seconds: Math.max(0, Math.ceil((state.nextAt - now) / 1000)),
+      lastSpawnAt: state.lastSpawnAt,
+      intervalMs: state.intervalMs,
+      nextAt: state.nextAt,
+    };
+  }
+
+  function read(storage, now = Date.now()) {
+    let state = null;
+    try { state = JSON.parse(storage?.getItem(KEY) || "null"); } catch {}
+    return snapshot(state, now);
+  }
+
+  function label(value) {
+    if (value?.status === "tracking") return `~${value.seconds}s`;
+    if (value?.status === "due") return "DUE";
+    if (value?.status === "calibrating") return "LEARNING";
+    if (value?.status === "waiting-map") return "WAITING FOR MAP";
+    if (value?.status === "waiting-markers") return "WAITING FOR SPAWNS";
+    return "WAITING FOR MOB SIGNAL";
+  }
+
+  function create({ now = Date.now, onChange = () => {} } = {}) {
+    let state = null, stableCount = null, candidateCount = null, candidateFrames = 0,
+      events = [], intervals = [];
+    const publish = () => onChange(snapshot(state, now()));
+    function reset(mapName = "") {
+      state = mapName ? { mapName, lastSpawnAt: null, nextAt: null, intervalMs: null } : null;
+      stableCount = candidateCount = null;
+      candidateFrames = 0;
+      events = [];
+      intervals = [];
+      publish();
+    }
+    function observe(image, mapName, active = true) {
+      const name = typeof mapName === "string" ? mapName.trim() : "";
+      if (!active || !name) {
+        if (state || stableCount !== null) reset(name);
+        return snapshot(state, now());
+      }
+      if (!state || state.mapName !== name) reset(name);
+      const count = countMarkers(image);
+      if (count === null) return snapshot(state, now());
+      if (stableCount === null) {
+        stableCount = count;
+        publish();
+        return snapshot(state, now());
+      }
+      if (count <= stableCount) {
+        stableCount = count;
+        candidateCount = null;
+        candidateFrames = 0;
+        return snapshot(state, now());
+      }
+      if (count === candidateCount) candidateFrames++;
+      else { candidateCount = count; candidateFrames = 1; }
+      // A two-probe confirmation suppresses one-frame flicker and marker
+      // movement. Sampling reuses the existing 2-second map probe.
+      if (candidateFrames < 2) return snapshot(state, now());
+      stableCount = count;
+      candidateCount = null;
+      candidateFrames = 0;
+      const timestamp = now(), previous = events.at(-1);
+      if (previous) {
+        const delta = timestamp - previous;
+        if (delta >= MIN_INTERVAL_MS && delta <= MAX_INTERVAL_MS) {
+          const currentMedian = median(intervals);
+          if (!currentMedian || delta <= currentMedian * 2.5) intervals.push(delta);
+          if (intervals.length > 5) intervals.shift();
+        }
+      }
+      events.push(timestamp);
+      if (events.length > 6) events.shift();
+      const intervalMs = median(intervals);
+      state.lastSpawnAt = timestamp;
+      state.intervalMs = intervalMs;
+      state.nextAt = intervalMs ? timestamp + intervalMs : null;
+      publish();
+      return snapshot(state, timestamp);
+    }
+    return { observe, reset, snapshot: () => snapshot(state, now()) };
+  }
+
+  return { KEY, MIN_INTERVAL_MS, MAX_INTERVAL_MS, countMarkers, median, snapshot, read, label, create };
+});
+</script>
+<!-- MOB SPAWN END -->
 <!-- QUICKSLOT SESSION START -->
 <script>(function (root, factory) {
   if (typeof module === "object" && module.exports)
@@ -3747,10 +3906,13 @@ return {detect,crop,anchors,percentageRegion};
     typeof module === "object" && module.exports
       ? require("./quickslot-session")
       : root.MapleQuickslotSession,
+      typeof module === "object" && module.exports
+        ? require("./mob-spawn")
+        : root.MapleMobSpawn,
   );
   if (typeof module === "object" && module.exports) module.exports = api;
   else root.MapleStreamCard = api;
-})(typeof window === "undefined" ? globalThis : window, function (PotionCosts, MapSessions, QuickslotSession) {
+})(typeof window === "undefined" ? globalThis : window, function (PotionCosts, MapSessions, QuickslotSession, MobSpawn) {
   const FA_ALERT_KEY = "maple-track-fa-ready-alert-v1",
     FA_VISUAL_TINT_KEY = "maple-track-fa-ready-visual-tint-v1";
   function currentMapVisit(state, now, totalExp) {
@@ -3945,7 +4107,7 @@ return {detect,crop,anchors,percentageRegion};
         <footer><span id="cardPercent">0.00%</span><span id="cardEta">Waiting for EXP</span></footer>
         </div>
         <div class="stream-column stream-rates-column">
-        <div id="cardMapName" class="stream-map-name"></div>
+        <div class="stream-map-name"><span id="cardMapName"></span><span id="cardMobSpawn" title="Estimated from stable increases in minimap monster markers">MOB · WAITING</span></div>
         <div class="stream-metric-heading"><span>CURRENT MAP RATES</span><span>TRAILING 5 MIN</span></div>
         <div class="stream-metrics-line">
           <div><span>HP COST / HR</span><strong id="cardHpPotionCost" title="Map HP potion cost per hour, based on the last 5 minutes. Combined HP/MP cost is split evenly.">—</strong></div>
@@ -4048,6 +4210,8 @@ return {detect,crop,anchors,percentageRegion};
       q("#cardMapName").textContent = state.mapName
         ? "MAP · " + state.mapName
         : "MAP · SEARCHING FOR MAP";
+      const spawnEstimate = MobSpawn.read(storage, time);
+      q("#cardMobSpawn").textContent = "MOB · " + MobSpawn.label(spawnEstimate);
       const g = graph(state, time, totalExp, visit);
       q("#cardGraph").setAttribute("d", g.path);
       const axis = (n) =>
@@ -4071,6 +4235,7 @@ return {detect,crop,anchors,percentageRegion};
     const onStorage = (event) => {
       if (
         event.key === key ||
+        event.key === MobSpawn.KEY ||
         event.key === PotionCosts.KEY ||
         event.key === FA_ALERT_KEY ||
         event.key === FA_VISUAL_TINT_KEY ||
@@ -4944,9 +5109,9 @@ return {detect,crop,anchors,percentageRegion};
 <!-- DEBUG TOOLS END -->
 <!-- DASHBOARD START -->
 <script>(function (root, factory) {
-  if (typeof module === "object" && module.exports) module.exports = factory(require("./potion-costs"), require("./map-sessions"), require("./quickslot-session"));
-  else root.MapleDashboard = factory(root.MaplePotionCosts, root.MapleMapSessions, root.MapleQuickslotSession);
-})(typeof window === "undefined" ? globalThis : window, function (PotionCosts, MapSessions, QuickslotSession) {
+  if (typeof module === "object" && module.exports) module.exports = factory(require("./potion-costs"), require("./map-sessions"), require("./quickslot-session"), require("./mob-spawn"));
+  else root.MapleDashboard = factory(root.MaplePotionCosts, root.MapleMapSessions, root.MapleQuickslotSession, root.MapleMobSpawn);
+})(typeof window === "undefined" ? globalThis : window, function (PotionCosts, MapSessions, QuickslotSession, MobSpawn) {
   "use strict";
   function sessionPotionUsage(storage) {
     const totals = {
@@ -5024,7 +5189,13 @@ return {detect,crop,anchors,percentageRegion};
       dragStart = null,
       dragCurrent = null,
       lastMapSessionRenderKey = null,
-      lastDropNoticeRenderKey = null;
+      lastDropNoticeRenderKey = null,
+      mobSpawnTimer = null;
+    function updateMobSpawn() {
+      const spawnEstimate = q("#mobSpawnEstimate");
+      if (!spawnEstimate) return;
+      spawnEstimate.textContent = "NEXT MOB SPAWN · " + MobSpawn.label(MobSpawn.read(storage, clock()));
+    }
     function update() {
       const captureStream = getCapture()?.stream,
         now = clock(),
@@ -5052,6 +5223,7 @@ return {detect,crop,anchors,percentageRegion};
       } else q("#level").textContent = "—";
       if (q("#mapName"))
         q("#mapName").textContent = state.mapName || "Waiting for capture";
+      updateMobSpawn();
       const gained =
         old && latest ? Math.max(0, totalExp(latest) - totalExp(old)) : 0;
       q("#gained").textContent = fmt(gained);
@@ -5726,12 +5898,15 @@ return {detect,crop,anchors,percentageRegion};
       });
     }
     function dispose() {
+      if (mobSpawnTimer !== null) window.clearInterval(mobSpawnTimer);
+      mobSpawnTimer = null;
       const image = q("#latestFrame");
       if (image?.dataset?.url) {
         window.URL.revokeObjectURL(image.dataset.url);
         delete image.dataset.url;
       }
     }
+    mobSpawnTimer = window.setInterval(updateMobSpawn, 1000);
     return {
       update,
       updateRateHint,
@@ -6060,10 +6235,11 @@ return {detect,crop,anchors,percentageRegion};
   const api = factory(
     typeof module === "object" && module.exports ? require("./map-name") : root.MapleMapName,
     typeof module === "object" && module.exports ? require("./drop-feed-probe") : root.MapleDropFeedProbe,
+    typeof module === "object" && module.exports ? require("./mob-spawn") : root.MapleMobSpawn,
   );
   if (typeof module === "object" && module.exports) module.exports = api;
   else root.MapleReader = api;
-})(typeof window === "undefined" ? globalThis : window, function (MapName, DropFeedProbe) {
+})(typeof window === "undefined" ? globalThis : window, function (MapName, DropFeedProbe, MobSpawn) {
   "use strict";
   function cropNormalized(image, region) {
     if (!image?.data || !region) return null;
@@ -6101,6 +6277,7 @@ return {detect,crop,anchors,percentageRegion};
     mapNameApi = MapName,
     onMesoPreview = () => {},
     onMapPreview = () => {},
+    onMobSpawnUpdate = () => {},
   }) {
     let busy = false,
       mesoReading = false,
@@ -6119,6 +6296,7 @@ return {detect,crop,anchors,percentageRegion};
       mapProbeCandidateCount = 0,
       mapProbeTriggered = false,
       dropProbe = DropFeedProbe?.create?.(),
+      mobSpawn = MobSpawn?.create?.({ onChange: onMobSpawnUpdate }),
       lastDropTextAt = new Map(),
       dropReadActive = false,
       dropReadQueue = [],
@@ -6213,6 +6391,16 @@ return {detect,crop,anchors,percentageRegion};
       mapProbeCandidate = null;
       mapProbeCandidateCount = 0;
       mapProbeTriggered = false;
+    }
+    function observeMobSpawnProbe(image) {
+      return mobSpawn?.observe?.(
+        image,
+        session.state.mapName,
+        session.state.running && !session.state.paused,
+      ) || null;
+    }
+    function resetMobSpawnProbe() {
+      mobSpawn?.reset?.(session.state.mapName || "");
     }
     function resetDropProbe() {
       dropProbe?.reset();
@@ -6727,6 +6915,8 @@ return {detect,crop,anchors,percentageRegion};
       read,
       observeMapProbe,
       resetMapProbe,
+      observeMobSpawnProbe,
+      resetMobSpawnProbe,
       resolveMapProbe,
       observeDropProbe,
       readDropNotice,
@@ -6809,6 +6999,7 @@ return {detect,crop,anchors,percentageRegion};
       generation++;
       session.clearPending();
       reader.resetMapProbe?.();
+      reader.resetMobSpawnProbe?.();
       reader.resetDropProbe?.();
       onInvalidate();
     }
@@ -7037,7 +7228,7 @@ return {detect,crop,anchors,percentageRegion};
         video.readyState < 2 ||
         !video.videoWidth ||
         !view.isAutomatic?.() ||
-        !reader.observeMapProbe
+        (!reader.observeMapProbe && !reader.observeMobSpawnProbe)
       ) return;
       const run = generation,
         width = Math.max(1, Math.round(video.videoWidth * MAP_PROBE_SCALE)),
@@ -7065,6 +7256,7 @@ return {detect,crop,anchors,percentageRegion};
       } catch {
         return;
       }
+      if (run === generation) reader.observeMobSpawnProbe?.(pixels);
       if (
         run === generation &&
         reader.observeMapProbe(pixels) &&
@@ -9325,6 +9517,7 @@ return {detect,crop,anchors,percentageRegion};
   if (typeof module === "object" && module.exports)
     module.exports = factory(
       require("./drop-feed-probe"),
+      require("./mob-spawn"),
       require("./map-name"),
       require("./session"),
       require("./recognition"),
@@ -9338,6 +9531,7 @@ return {detect,crop,anchors,percentageRegion};
   else
     root.MapleApp = factory(
       root.MapleDropFeedProbe,
+      root.MapleMobSpawn,
       root.MapleMapName,
       root.MapleSession,
       root.MapleRecognition,
@@ -9352,6 +9546,7 @@ return {detect,crop,anchors,percentageRegion};
   typeof window === "undefined" ? globalThis : window,
   function (
     DropFeedProbe,
+    MobSpawn,
     MapName,
     Session,
     Recognition,
@@ -9449,6 +9644,9 @@ return {detect,crop,anchors,percentageRegion};
         debug,
         onMesoPreview: (pixels) => view.showMesoPreview(pixels),
         onMapPreview: (pixels) => view.showMapPreview(pixels),
+        onMobSpawnUpdate: (state) => {
+          try { storage.setItem(MobSpawn.KEY, JSON.stringify(state)); } catch {}
+        },
       });
       const items = Quickslots.mount({
         document,
@@ -9470,7 +9668,10 @@ return {detect,crop,anchors,percentageRegion};
         debug,
         onFrame: items.process,
         onFaFrame: items.sampleFaFrame,
-        onNewSession: () => items.resetSession(),
+        onNewSession: () => {
+          items.resetSession();
+          reader.resetMobSpawnProbe();
+        },
         onInvalidate: items.invalidate,
         timers: {
           setTimeout: window.setTimeout.bind(window),
@@ -9714,7 +9915,7 @@ return {detect,crop,anchors,percentageRegion};
     <div class="stat"><div class="k">Recent pace</div><div class="v" id="pace">—</div><div class="hint">over last 5 minutes</div></div>
     <div class="stat"><div class="k">Time to next level</div><div class="v lime" id="nextLevelEta">—</div><div class="hint" id="nextLevelEtaHint">Need more data</div></div>
   </div>
-  <div class="foot"><span id="lastSample">NO CAPTURE YET</span></div>
+  <div class="foot"><span id="lastSample">NO CAPTURE YET</span><span id="mobSpawnEstimate" title="Estimated from stable increases in minimap monster markers; movement can affect the estimate.">NEXT MOB SPAWN · WAITING FOR MAP</span></div>
 </section>
 <div class="right-col">
   <section class="panel level-card">

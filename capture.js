@@ -66,6 +66,7 @@
       generation++;
       session.clearPending();
       reader.resetMapProbe?.();
+      reader.resetMobSpawnProbe?.();
       reader.resetDropProbe?.();
       onInvalidate();
     }
@@ -294,7 +295,7 @@
         video.readyState < 2 ||
         !video.videoWidth ||
         !view.isAutomatic?.() ||
-        !reader.observeMapProbe
+        (!reader.observeMapProbe && !reader.observeMobSpawnProbe)
       ) return;
       const run = generation,
         width = Math.max(1, Math.round(video.videoWidth * MAP_PROBE_SCALE)),
@@ -322,6 +323,7 @@
       } catch {
         return;
       }
+      if (run === generation) reader.observeMobSpawnProbe?.(pixels);
       if (
         run === generation &&
         reader.observeMapProbe(pixels) &&
