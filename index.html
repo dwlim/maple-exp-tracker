@@ -3217,8 +3217,7 @@ return {detect,crop,anchors,percentageRegion};
   "use strict";
 
   const KEY = "maple-track-mob-spawn-v1";
-  const MIN_INTERVAL_MS = 5000;
-  const MAX_INTERVAL_MS = 120000;
+  const SPAWN_INTERVAL_MS = 7500;
 
   // The minimap sits in the upper-left of the shared MapleStory window. Red
   // monster markers are counted from this small, downsampled region only.
@@ -3268,23 +3267,21 @@ return {detect,crop,anchors,percentageRegion};
     return markers;
   }
 
-  function median(values) {
-    if (!values.length) return null;
-    const sorted = values.slice().sort((a, b) => a - b), middle = Math.floor(sorted.length / 2);
-    return sorted.length % 2 ? sorted[middle] : (sorted[middle - 1] + sorted[middle]) / 2;
-  }
-
   function snapshot(state, now = Date.now()) {
     if (!state?.mapName) return { mapName: "", status: "waiting-map", seconds: null, lastSpawnAt: null, nextAt: null, intervalMs: null };
-    if (!state.nextAt || !state.intervalMs)
-      return { mapName: state.mapName, status: state.lastSpawnAt ? "calibrating" : "waiting-markers", seconds: null, lastSpawnAt: state.lastSpawnAt || null, nextAt: null, intervalMs: null };
+    if (!Number.isFinite(state.lastSpawnAt))
+      return { mapName: state.mapName, status: "waiting-markers", seconds: null, lastSpawnAt: null, nextAt: null, intervalMs: SPAWN_INTERVAL_MS };
+    const elapsed = Math.max(0, now - state.lastSpawnAt),
+      cycle = Math.floor(elapsed / SPAWN_INTERVAL_MS),
+      nextAt = state.lastSpawnAt + (cycle + 1) * SPAWN_INTERVAL_MS,
+      remaining = nextAt - now;
     return {
       mapName: state.mapName,
-      status: now >= state.nextAt ? "due" : "tracking",
-      seconds: Math.max(0, Math.ceil((state.nextAt - now) / 1000)),
+      status: remaining <= 1000 ? "due" : "tracking",
+      seconds: Math.max(0, Math.ceil(remaining / 1000)),
       lastSpawnAt: state.lastSpawnAt,
-      intervalMs: state.intervalMs,
-      nextAt: state.nextAt,
+      intervalMs: SPAWN_INTERVAL_MS,
+      nextAt,
     };
   }
 
@@ -3297,22 +3294,18 @@ return {detect,crop,anchors,percentageRegion};
   function label(value) {
     if (value?.status === "tracking") return `~${value.seconds}s`;
     if (value?.status === "due") return "DUE";
-    if (value?.status === "calibrating") return "LEARNING";
     if (value?.status === "waiting-map") return "WAITING FOR MAP";
     if (value?.status === "waiting-markers") return "WAITING FOR SPAWNS";
     return "WAITING FOR MOB SIGNAL";
   }
 
   function create({ now = Date.now, onChange = () => {} } = {}) {
-    let state = null, stableCount = null, candidateCount = null, candidateFrames = 0,
-      events = [], intervals = [];
+    let state = null, stableCount = null, candidateCount = null, candidateFrames = 0;
     const publish = () => onChange(snapshot(state, now()));
     function reset(mapName = "") {
-      state = mapName ? { mapName, lastSpawnAt: null, nextAt: null, intervalMs: null } : null;
+      state = mapName ? { mapName, lastSpawnAt: null } : null;
       stableCount = candidateCount = null;
       candidateFrames = 0;
-      events = [];
-      intervals = [];
       publish();
     }
     function observe(image, mapName, active = true) {
@@ -3343,28 +3336,15 @@ return {detect,crop,anchors,percentageRegion};
       stableCount = count;
       candidateCount = null;
       candidateFrames = 0;
-      const timestamp = now(), previous = events.at(-1);
-      if (previous) {
-        const delta = timestamp - previous;
-        if (delta >= MIN_INTERVAL_MS && delta <= MAX_INTERVAL_MS) {
-          const currentMedian = median(intervals);
-          if (!currentMedian || delta <= currentMedian * 2.5) intervals.push(delta);
-          if (intervals.length > 5) intervals.shift();
-        }
-      }
-      events.push(timestamp);
-      if (events.length > 6) events.shift();
-      const intervalMs = median(intervals);
+      const timestamp = now();
       state.lastSpawnAt = timestamp;
-      state.intervalMs = intervalMs;
-      state.nextAt = intervalMs ? timestamp + intervalMs : null;
       publish();
       return snapshot(state, timestamp);
     }
     return { observe, reset, snapshot: () => snapshot(state, now()) };
   }
 
-  return { KEY, MIN_INTERVAL_MS, MAX_INTERVAL_MS, countMarkers, median, snapshot, read, label, create };
+  return { KEY, SPAWN_INTERVAL_MS, countMarkers, snapshot, read, label, create };
 });
 </script>
 <!-- MOB SPAWN END -->
@@ -4107,7 +4087,7 @@ return {detect,crop,anchors,percentageRegion};
         <footer><span id="cardPercent">0.00%</span><span id="cardEta">Waiting for EXP</span></footer>
         </div>
         <div class="stream-column stream-rates-column">
-        <div class="stream-map-name"><span id="cardMapName"></span><span id="cardMobSpawn" title="Estimated from stable increases in minimap monster markers">MOB · WAITING</span></div>
+        <div class="stream-map-name"><span id="cardMapName"></span><span id="cardMobSpawn" title="7.5-second cycle, synchronized to confirmed minimap monster markers">MOB · WAITING</span></div>
         <div class="stream-metric-heading"><span>CURRENT MAP RATES</span><span>TRAILING 5 MIN</span></div>
         <div class="stream-metrics-line">
           <div><span>HP COST / HR</span><strong id="cardHpPotionCost" title="Map HP potion cost per hour, based on the last 5 minutes. Combined HP/MP cost is split evenly.">—</strong></div>
@@ -9795,7 +9775,7 @@ return {detect,crop,anchors,percentageRegion};
     <div class="stat"><div class="k">Recent pace</div><div class="v" id="pace">—</div><div class="hint">over last 5 minutes</div></div>
     <div class="stat"><div class="k">Time to next level</div><div class="v lime" id="nextLevelEta">—</div><div class="hint" id="nextLevelEtaHint">Need more data</div></div>
   </div>
-  <div class="foot"><span id="lastSample">NO CAPTURE YET</span><span id="mobSpawnEstimate" title="Estimated from stable increases in minimap monster markers; movement can affect the estimate.">NEXT MOB SPAWN · WAITING FOR MAP</span></div>
+  <div class="foot"><span id="lastSample">NO CAPTURE YET</span><span id="mobSpawnEstimate" title="Fixed 7.5-second cycle, synchronized to confirmed minimap monster markers; marker movement can affect synchronization.">NEXT MOB SPAWN · WAITING FOR MAP</span></div>
 </section>
 <div class="right-col">
   <section class="panel level-card">

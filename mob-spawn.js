@@ -5,8 +5,7 @@
   "use strict";
 
   const KEY = "maple-track-mob-spawn-v1";
-  const MIN_INTERVAL_MS = 5000;
-  const MAX_INTERVAL_MS = 120000;
+  const SPAWN_INTERVAL_MS = 7500;
 
   // The minimap sits in the upper-left of the shared MapleStory window. Red
   // monster markers are counted from this small, downsampled region only.
@@ -56,23 +55,21 @@
     return markers;
   }
 
-  function median(values) {
-    if (!values.length) return null;
-    const sorted = values.slice().sort((a, b) => a - b), middle = Math.floor(sorted.length / 2);
-    return sorted.length % 2 ? sorted[middle] : (sorted[middle - 1] + sorted[middle]) / 2;
-  }
-
   function snapshot(state, now = Date.now()) {
     if (!state?.mapName) return { mapName: "", status: "waiting-map", seconds: null, lastSpawnAt: null, nextAt: null, intervalMs: null };
-    if (!state.nextAt || !state.intervalMs)
-      return { mapName: state.mapName, status: state.lastSpawnAt ? "calibrating" : "waiting-markers", seconds: null, lastSpawnAt: state.lastSpawnAt || null, nextAt: null, intervalMs: null };
+    if (!Number.isFinite(state.lastSpawnAt))
+      return { mapName: state.mapName, status: "waiting-markers", seconds: null, lastSpawnAt: null, nextAt: null, intervalMs: SPAWN_INTERVAL_MS };
+    const elapsed = Math.max(0, now - state.lastSpawnAt),
+      cycle = Math.floor(elapsed / SPAWN_INTERVAL_MS),
+      nextAt = state.lastSpawnAt + (cycle + 1) * SPAWN_INTERVAL_MS,
+      remaining = nextAt - now;
     return {
       mapName: state.mapName,
-      status: now >= state.nextAt ? "due" : "tracking",
-      seconds: Math.max(0, Math.ceil((state.nextAt - now) / 1000)),
+      status: remaining <= 1000 ? "due" : "tracking",
+      seconds: Math.max(0, Math.ceil(remaining / 1000)),
       lastSpawnAt: state.lastSpawnAt,
-      intervalMs: state.intervalMs,
-      nextAt: state.nextAt,
+      intervalMs: SPAWN_INTERVAL_MS,
+      nextAt,
     };
   }
 
@@ -85,22 +82,18 @@
   function label(value) {
     if (value?.status === "tracking") return `~${value.seconds}s`;
     if (value?.status === "due") return "DUE";
-    if (value?.status === "calibrating") return "LEARNING";
     if (value?.status === "waiting-map") return "WAITING FOR MAP";
     if (value?.status === "waiting-markers") return "WAITING FOR SPAWNS";
     return "WAITING FOR MOB SIGNAL";
   }
 
   function create({ now = Date.now, onChange = () => {} } = {}) {
-    let state = null, stableCount = null, candidateCount = null, candidateFrames = 0,
-      events = [], intervals = [];
+    let state = null, stableCount = null, candidateCount = null, candidateFrames = 0;
     const publish = () => onChange(snapshot(state, now()));
     function reset(mapName = "") {
-      state = mapName ? { mapName, lastSpawnAt: null, nextAt: null, intervalMs: null } : null;
+      state = mapName ? { mapName, lastSpawnAt: null } : null;
       stableCount = candidateCount = null;
       candidateFrames = 0;
-      events = [];
-      intervals = [];
       publish();
     }
     function observe(image, mapName, active = true) {
@@ -131,26 +124,13 @@
       stableCount = count;
       candidateCount = null;
       candidateFrames = 0;
-      const timestamp = now(), previous = events.at(-1);
-      if (previous) {
-        const delta = timestamp - previous;
-        if (delta >= MIN_INTERVAL_MS && delta <= MAX_INTERVAL_MS) {
-          const currentMedian = median(intervals);
-          if (!currentMedian || delta <= currentMedian * 2.5) intervals.push(delta);
-          if (intervals.length > 5) intervals.shift();
-        }
-      }
-      events.push(timestamp);
-      if (events.length > 6) events.shift();
-      const intervalMs = median(intervals);
+      const timestamp = now();
       state.lastSpawnAt = timestamp;
-      state.intervalMs = intervalMs;
-      state.nextAt = intervalMs ? timestamp + intervalMs : null;
       publish();
       return snapshot(state, timestamp);
     }
     return { observe, reset, snapshot: () => snapshot(state, now()) };
   }
 
-  return { KEY, MIN_INTERVAL_MS, MAX_INTERVAL_MS, countMarkers, median, snapshot, read, label, create };
+  return { KEY, SPAWN_INTERVAL_MS, countMarkers, snapshot, read, label, create };
 });

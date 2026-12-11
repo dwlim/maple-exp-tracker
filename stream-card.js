@@ -210,7 +210,7 @@
         <footer><span id="cardPercent">0.00%</span><span id="cardEta">Waiting for EXP</span></footer>
         </div>
         <div class="stream-column stream-rates-column">
-        <div class="stream-map-name"><span id="cardMapName"></span><span id="cardMobSpawn" title="Estimated from stable increases in minimap monster markers">MOB · WAITING</span></div>
+        <div class="stream-map-name"><span id="cardMapName"></span><span id="cardMobSpawn" title="7.5-second cycle, synchronized to confirmed minimap monster markers">MOB · WAITING</span></div>
         <div class="stream-metric-heading"><span>CURRENT MAP RATES</span><span>TRAILING 5 MIN</span></div>
         <div class="stream-metrics-line">
           <div><span>HP COST / HR</span><strong id="cardHpPotionCost" title="Map HP potion cost per hour, based on the last 5 minutes. Combined HP/MP cost is split evenly.">—</strong></div>
