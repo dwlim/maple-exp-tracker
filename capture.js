@@ -25,9 +25,10 @@
       FULL_SCAN_INTERVAL_MS = 10000,
       FA_SCAN_INTERVAL_MS = 50,
       FA_CAPTURE_FRAME_RATE = 20,
-      DEFAULT_CAPTURE_FRAME_RATE = 5,
+      DEFAULT_CAPTURE_FRAME_RATE = 10,
       MAX_CAPTURE_FRAME_RATE = 30,
       MAP_HEADER_POLL_INTERVAL_MS = 2000,
+      MOB_SPAWN_POLL_INTERVAL_MS = 100,
       DROP_FEED_POLL_INTERVAL_MS = 100,
       SESSION_IDLE_RESET_MS = 15 * 60 * 1000,
       DROP_FEED_SCALE = 0.5,
@@ -38,17 +39,22 @@
     let stream = null,
       timer = null,
       mapTimer = null,
+      mobSpawnTimer = null,
       dropFeedTimer = null,
       faTimer = null,
       faTracking = false,
       mapProbeCanvas = null,
       mapProbeWidth = 0,
       mapProbeHeight = 0,
+      mobSpawnCanvas = null,
+      mobSpawnWidth = 0,
+      mobSpawnHeight = 0,
       dropProbeCanvas = null,
       dropProbeWidth = 0,
       dropProbeHeight = 0,
       dropImageCanvas = null,
       lastDropVideoTime = null,
+      lastMobSpawnVideoTime = null,
       faVideoFrameCallback = null,
       faRateTrack = null,
       faRateBoosted = false,
@@ -74,11 +80,12 @@
       invalidate();
       timers.clearInterval(timer);
       timers.clearInterval(mapTimer);
+      timers.clearInterval(mobSpawnTimer);
       timers.clearInterval(dropFeedTimer);
       timers.clearInterval(faTimer);
       if (faVideoFrameCallback !== null)
         video.cancelVideoFrameCallback?.(faVideoFrameCallback);
-      timer = mapTimer = dropFeedTimer = faTimer = null;
+      timer = mapTimer = mobSpawnTimer = dropFeedTimer = faTimer = null;
       faVideoFrameCallback = null;
       faRateTrack = null;
       faRateBoosted = false;
@@ -88,6 +95,12 @@
       }
       mapProbeCanvas = null;
       mapProbeWidth = mapProbeHeight = 0;
+      if (mobSpawnCanvas) {
+        mobSpawnCanvas.width = 0;
+        mobSpawnCanvas.height = 0;
+      }
+      mobSpawnCanvas = null;
+      mobSpawnWidth = mobSpawnHeight = 0;
       if (dropProbeCanvas) {
         dropProbeCanvas.width = 0;
         dropProbeCanvas.height = 0;
@@ -99,6 +112,7 @@
       dropProbeCanvas = dropImageCanvas = null;
       dropProbeWidth = dropProbeHeight = 0;
       lastDropVideoTime = null;
+      lastMobSpawnVideoTime = null;
       const prior = stream;
       stream = null;
       if (prior) prior.getTracks().forEach((track) => track.stop());
@@ -295,7 +309,7 @@
         video.readyState < 2 ||
         !video.videoWidth ||
         !view.isAutomatic?.() ||
-        (!reader.observeMapProbe && !reader.observeMobSpawnProbe)
+        !reader.observeMapProbe
       ) return;
       const run = generation,
         width = Math.max(1, Math.round(video.videoWidth * MAP_PROBE_SCALE)),
@@ -323,13 +337,43 @@
       } catch {
         return;
       }
-      if (run === generation) reader.observeMobSpawnProbe?.(pixels);
       if (
         run === generation &&
         reader.observeMapProbe(pixels) &&
         !busy &&
         !reader.busy
       ) void captureFrame(false, true, true);
+    }
+    function pollMobSpawn() {
+      if (
+        session.state.paused ||
+        !stream ||
+        video.readyState < 2 ||
+        !video.videoWidth ||
+        !view.isAutomatic?.() ||
+        !reader.observeMobSpawnProbe ||
+        video.currentTime === lastMobSpawnVideoTime
+      ) return;
+      lastMobSpawnVideoTime = video.currentTime;
+      const sourceX = 0,
+        sourceY = Math.floor(video.videoHeight * 0.04),
+        sourceWidth = Math.max(1, Math.floor(video.videoWidth * 0.22)),
+        sourceHeight = Math.max(1, Math.floor(video.videoHeight * 0.21)),
+        width = Math.max(1, Math.round(sourceWidth * MAP_PROBE_SCALE)),
+        height = Math.max(1, Math.round(sourceHeight * MAP_PROBE_SCALE));
+      if (!mobSpawnCanvas) mobSpawnCanvas = document.createElement("canvas");
+      if (width !== mobSpawnWidth || height !== mobSpawnHeight) {
+        mobSpawnCanvas.width = mobSpawnWidth = width;
+        mobSpawnCanvas.height = mobSpawnHeight = height;
+      }
+      try {
+        const context = mobSpawnCanvas.getContext("2d", { willReadFrequently: true });
+        context.drawImage(video, sourceX, sourceY, sourceWidth, sourceHeight, 0, 0, width, height);
+        const pixels = context.getImageData(0, 0, width, height);
+        reader.observeMobSpawnProbe(pixels);
+      } catch {
+        // Marker sampling is isolated from the full-resolution OCR pipeline.
+      }
     }
     function pollDropFeed() {
       if (
@@ -511,6 +555,8 @@
         timer = timers.setInterval(captureFrame, FULL_SCAN_INTERVAL_MS);
         // The small visual probe only triggers OCR after a stable title change.
         mapTimer = timers.setInterval(pollMapHeader, MAP_HEADER_POLL_INTERVAL_MS);
+        // Scan only the minimap marker area at 10 Hz; no OCR runs in this loop.
+        mobSpawnTimer = timers.setInterval(pollMobSpawn, MOB_SPAWN_POLL_INTERVAL_MS);
         if (PICKUP_TRACKING_ENABLED)
           dropFeedTimer = timers.setInterval(
             pollDropFeed,

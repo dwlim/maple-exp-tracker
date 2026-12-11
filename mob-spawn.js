@@ -7,16 +7,12 @@
   const KEY = "maple-track-mob-spawn-v1";
   const SPAWN_INTERVAL_MS = 7500;
 
-  // The minimap sits in the upper-left of the shared MapleStory window. Red
-  // monster markers are counted from this small, downsampled region only.
+  // Receives only the cropped, downsampled minimap marker region from capture.js.
   function countMarkers(image) {
     if (!image?.data || !Number.isFinite(image.width) || !Number.isFinite(image.height)) return null;
-    const left = 0,
-      top = Math.floor(image.height * 0.04),
-      right = Math.max(1, Math.floor(image.width * 0.22)),
-      bottom = Math.min(image.height, Math.floor(image.height * 0.25)),
-      width = right - left,
-      height = bottom - top;
+    const left = 0, top = 0,
+      width = image.width,
+      height = image.height;
     if (width < 4 || height < 4 || image.data.length < image.width * image.height * 4) return null;
 
     const visited = new Uint8Array(width * height),

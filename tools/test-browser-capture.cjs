@@ -167,25 +167,33 @@ function fixture(
   const f = fixture(async (options) => {
     assert.equal(options.audio, false);
     assert.equal(options.video.displaySurface, "window");
-    assert.deepEqual(options.video.frameRate, { ideal: 5, max: 30 }, "Normal tracking requests a low capture rate");
+    assert.deepEqual(options.video.frameRate, { ideal: 10, max: 30 }, "Normal tracking requests 10fps for mob-spawn sampling");
     return stream;
   });
   await f.c.connect();
   assert.equal(f.session.state.running, true);
   assert.equal(f.session.state.endAt, null);
-  assert.deepEqual(f.intervals.map(({ ms }) => ms), [10000, 2000]);
+  assert.deepEqual(f.intervals.map(({ ms }) => ms), [10000, 2000, 100]);
   assert.equal(f.captured, 1);
   assert.deepEqual(f.mapProbeReads[0], { report: false, forceMap: false });
   const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
   await flush();
   assert.equal(f.processedItems, 1, "the regular full scan continues quickslot reads");
+  f.intervals[2].fn();
+  await flush();
+  assert.equal(f.mobProbeReads.length, 1, "Mob spawn detection samples on its dedicated 10Hz timer");
+  assert.deepEqual([f.mobProbeReads[0].width, f.mobProbeReads[0].height], [88, 63], "The sampler reads only a half-scale minimap crop");
+  assert.equal(f.captured, 1, "Frequent marker probes do not trigger full OCR");
+  f.video.currentTime += 0.1;
+  f.intervals[2].fn();
+  await flush();
+  assert.equal(f.mobProbeReads.length, 2, "The next presented frame is sampled independently");
+  assert.equal(f.captured, 1);
   f.intervals[1].fn();
   await flush();
-  assert.equal(f.mobProbeReads.length, 1, "Mob spawn detection reuses the downsampled map probe");
-  assert.equal(f.captured, 1, "the first changed probe only begins the stability check");
   f.intervals[1].fn();
   await flush();
-  assert.equal(f.mobProbeReads.length, 2);
+  assert.equal(f.mobProbeReads.length, 2, "The slower map-title probe does not duplicate marker scans");
   await flush();
   assert.equal(f.captured, 2, "a stable map-header change requests one full-resolution read");
   assert.deepEqual(f.mapProbeReads[1], { report: false, forceMap: true });
@@ -193,11 +201,11 @@ function fixture(
   assert.equal(f.dropReads.length, 0, "paused pickup tracking never schedules pickup OCR");
   f.c.setFaTracking(true);
   assert.deepEqual(constraintRequests.at(-1), { frameRate: { ideal: 20, max: 30 } }, "FA tracking boosts capture to 20fps");
-  assert.equal(f.intervals[2].ms, 50, "FA fallback samples at 20Hz");
-  f.intervals[2].fn();
+  assert.equal(f.intervals[3].ms, 50, "FA fallback samples at 20Hz");
+  f.intervals[3].fn();
   assert.equal(f.faSamples, 1, "the high-rate timer invokes only the FA sampler");
   f.c.setFaTracking(false);
-  assert.deepEqual(constraintRequests.at(-1), { frameRate: { ideal: 5, max: 30 } }, "Disabling FA restores low-power capture");
+  assert.deepEqual(constraintRequests.at(-1), { frameRate: { ideal: 10, max: 30 } }, "Disabling FA restores 10fps marker capture");
   f.intervals[1].fn();
   await flush();
   assert.equal(f.captured, 2, "the probe does not continuously request OCR after a change");
@@ -209,7 +217,7 @@ function fixture(
   assert.ok(Number.isFinite(f.session.state.endAt), "stopping sharing records the session end time");
   assert.deepEqual(
     f.cleared.filter((id) => id !== null),
-    [3, 1, 2],
+    [4, 1, 2, 3],
     "stop clears the active scan timers",
   );
   let nextVideoFrame, videoFrameId = 0;
@@ -225,7 +233,7 @@ function fixture(
   };
   await frameDriven.c.connect();
   frameDriven.c.setFaTracking(true);
-  assert.equal(frameDriven.intervals.length, 2, "Video-frame callbacks avoid an extra polling timer");
+  assert.equal(frameDriven.intervals.length, 3, "Video-frame callbacks avoid an FA polling timer");
   const firstPresentedFrame = nextVideoFrame;
   firstPresentedFrame(0, { mediaTime: 1 });
   assert.equal(frameDriven.faSamples, 1);
@@ -235,16 +243,16 @@ function fixture(
   assert.equal(nextVideoFrame, null, "Disabling FA cancels the pending video-frame callback");
   stalePresentedFrame(0, { mediaTime: 1.05 });
   assert.equal(frameDriven.faSamples, 1, "A queued callback cannot sample after FA tracking is disabled");
-  assert.deepEqual(constraintRequests.at(-1), { frameRate: { ideal: 5, max: 30 } });
+  assert.deepEqual(constraintRequests.at(-1), { frameRate: { ideal: 10, max: 30 } });
   const pickup = fixture(async () => stream, { pickupTrackingEnabled: true });
   await pickup.c.connect();
   assert.deepEqual(
     pickup.intervals.map(({ ms }) => ms),
-    [10000, 2000, 100],
-    "pickup row probe runs at 10Hz only when explicitly enabled",
+    [10000, 2000, 100, 100],
+    "mob marker and optional pickup probes run at 10Hz",
   );
   pickup.video.currentTime += 0.1;
-  pickup.intervals[2].fn();
+  pickup.intervals[3].fn();
   await flush();
   assert.equal(pickup.dropReads.length, 1, "a confirmed row reaches pickup OCR");
   assert.equal(pickup.dropReads[0].image.width, 336);
